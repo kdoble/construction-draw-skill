@@ -1,0 +1,38 @@
+Citation: Mass. G.L. c.254 s.32(4)
+Source URL: https://malegislature.gov/Laws/GeneralLaws/PartIII/TitleIV/Chapter254/Section32
+Date fetched: 2026-12-24
+Status: VERBATIM FROM OFFICIAL SOURCE
+Effective / last amended: amendment history not shown on source page
+Extraction note: Statute requires "no material deviation". Last paragraph is part of the form as displayed. Some blanks (owner name, date month/year) render without underscores on the official page.
+----- FORM TEXT BELOW -----
+Partial Waiver and Subordination of Lien
+
+COMMONWEALTH OF MASSACHUSETTS: Date: _____________ 
+
+__________ COUNTY Application for Payment No: ____________
+ OWNER: _______________________________
+ CONTRACTOR: _________________________
+ LENDER/MORTGAGEE: ________________
+ 1. Original Contract Amount: _________ 
+ 2. Approved Change Orders: _________ 
+ 3. Adjusted Contract Amount: _________ 
+ (line 1 plus 2)
+ 4. Completed to Date: _________ 
+ 5. Less Retainage: _________ 
+ 6. Total Payable to Date: _________ 
+ (line 4 less line 5)
+ 7. Less Previous Payments: _________ 
+ 8. Current Amount Due: _________ 
+ (line 6 less line 7)
+ 9. Pending Change Orders: _________ 
+ 10. Disputed Claims: _________ 
+
+The undersigned who has a contract with ___ for furnishing labor or materials or both labor and materials or rental equipment, appliances or tools for the erection, alteration, repair or removal of a building or structure or other improvement of real property known and identified as ___ located in ___ (city or town), ___ County, Commonwealth of Massachusetts and owned by , upon receipt of ___ ($___) in payment of an invoice/requisition/application for payment dated ___ does hereby: 
+
+(a) waive any and all liens and right of lien on such real property for labor or materials, or both labor and materials, or rental equipment, appliances or tools, performed or furnished through the following date: ___ (payment period), except for retainage, unpaid agreed or pending change orders, and disputed claims as stated above; and 
+
+(b) subordinate any and all liens and right of lien to secure payment for such unpaid, agreed or pending change orders and disputed claims, and such further labor or materials, or both labor and materials, or rental equipment, appliances or tools, except for retainage, performed or furnished at any time through the twenty-fifth day after the end of the above payment period, to the extent of the amount actually advanced by the above lender/mortgagee through such twenty-fifth day. 
+
+Signed under the penalties of perjury this ___ day of , . 
+
+The giving of a partial waiver and subordination of lien by any contractor under this section shall not affect the lien rights of any other person claiming a lien under any section of this chapter.

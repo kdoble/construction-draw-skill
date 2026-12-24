@@ -1,0 +1,47 @@
+{
+  "number": 1,
+  "date": "2026-04-30",
+  "deposits": "6000.00",
+  "interest": "205.00",
+  "lines": [
+    {
+      "code": "R1",
+      "description": "Refrigerator, energy efficient",
+      "location": "Units 3, 9, 14, 22",
+      "quantity": 4,
+      "unit_price": "712.00",
+      "labor": "200.00",
+      "amount": "3048.00",
+      "vendor": "Example Appliance Supply",
+      "invoice": "AP-355",
+      "invoice_date": "2026-04-08",
+      "completed": "2026-04-12",
+      "energy_efficient": true,
+      "payment": {
+        "ref": "CHK-AP-355",
+        "date": "2026-04-12",
+        "file": "paid_AP-355.pdf"
+      },
+      "file": "AP-355.pdf",
+      "photo": "photo_AP-355.png"
+    },
+    {
+      "code": "R3",
+      "description": "Six condensers, to be bought",
+      "location": "Building 2 roof",
+      "quantity": 6,
+      "unit_price": "2650.00",
+      "labor": "2500.00",
+      "amount": "18400.00",
+      "advance": true,
+      "energy_efficient": true,
+      "bids": [
+        "bid_1.pdf",
+        "bid_2.pdf",
+        "bid_3.pdf"
+      ],
+      "file": "bid_1.pdf",
+      "vendor": "Placeholder Heating and Air"
+    }
+  ]
+}

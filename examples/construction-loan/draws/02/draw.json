@@ -1,0 +1,86 @@
+{
+  "number": 2,
+  "period_from": "2026-02-01",
+  "period_to": "2026-02-28",
+  "basis": "invoiced",
+  "stated_total": "185000.00",
+  "documents": [
+    {
+      "name": "Inspection report",
+      "file": "inspection.pdf"
+    },
+    {
+      "name": "Title date-down",
+      "file": "title.pdf"
+    }
+  ],
+  "previous_paid": [
+    "Sample Builders Inc",
+    "Example Design Studio"
+  ],
+  "costs": [
+    {
+      "vendor": "Sample Builders Inc",
+      "invoice": "APP-2",
+      "invoice_date": "2026-02-28",
+      "code": "100",
+      "amount": "177650.00",
+      "file": "APP-2.pdf",
+      "pay_app": true
+    },
+    {
+      "vendor": "Example Design Studio",
+      "invoice": "D-102",
+      "invoice_date": "2026-02-20",
+      "code": "200",
+      "amount": "6500.00",
+      "file": "D-102.pdf"
+    },
+    {
+      "vendor": "Placeholder Title Co",
+      "invoice": "T-55",
+      "invoice_date": "2026-02-25",
+      "code": "210",
+      "amount": "850.00",
+      "file": "T-55.pdf"
+    }
+  ],
+  "waivers": [
+    {
+      "vendor": "Sample Builders Inc",
+      "kind": "conditional",
+      "for": "current",
+      "amount": "177650.00",
+      "through": "2026-02-28",
+      "signed": true,
+      "file": "signed_current_Sample.pdf"
+    },
+    {
+      "vendor": "Example Design Studio",
+      "kind": "conditional",
+      "for": "current",
+      "amount": "6500.00",
+      "through": "2026-02-28",
+      "signed": true,
+      "file": "signed_current_Example.pdf"
+    },
+    {
+      "vendor": "Sample Builders Inc",
+      "kind": "unconditional",
+      "for": "previous",
+      "amount": "161500.00",
+      "through": "2026-01-31",
+      "signed": true,
+      "file": "signed_previous_Sample.pdf"
+    },
+    {
+      "vendor": "Example Design Studio",
+      "kind": "unconditional",
+      "for": "previous",
+      "amount": "6500.00",
+      "through": "2026-01-31",
+      "signed": true,
+      "file": "signed_previous_Example.pdf"
+    }
+  ]
+}

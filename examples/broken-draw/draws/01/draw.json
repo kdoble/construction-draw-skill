@@ -1,0 +1,55 @@
+{
+  "number": 1,
+  "period_from": "2026-01-01",
+  "period_to": "2026-01-31",
+  "basis": "invoiced",
+  "documents": [
+    {
+      "name": "Inspection report",
+      "file": "inspection.pdf"
+    },
+    {
+      "name": "Title date-down",
+      "file": "title.pdf"
+    }
+  ],
+  "costs": [
+    {
+      "vendor": "Sample Builders Inc",
+      "invoice": "APP-1",
+      "invoice_date": "2026-01-31",
+      "code": "100",
+      "amount": "161500.00",
+      "file": "APP-1.pdf",
+      "pay_app": true
+    },
+    {
+      "vendor": "Example Design Studio",
+      "invoice": "D-101",
+      "invoice_date": "2026-01-20",
+      "code": "200",
+      "amount": "6500.00",
+      "file": "D-101.pdf"
+    }
+  ],
+  "waivers": [
+    {
+      "vendor": "Sample Builders Inc",
+      "kind": "conditional",
+      "for": "current",
+      "amount": "161500.00",
+      "through": "2026-01-31",
+      "signed": true,
+      "file": "signed_current_Sample.pdf"
+    },
+    {
+      "vendor": "Example Design Studio",
+      "kind": "conditional",
+      "for": "current",
+      "amount": "6500.00",
+      "through": "2026-01-31",
+      "signed": true,
+      "file": "signed_current_Example.pdf"
+    }
+  ]
+}

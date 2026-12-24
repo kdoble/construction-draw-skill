@@ -1,0 +1,54 @@
+{
+  "type": "reserve",
+  "program": "hud",
+  "kind": "replacement_reserve",
+  "name": "Oak Example Senior Homes",
+  "address": "400 Example Street, Sampleville, OH 00000",
+  "borrower": "Oak Example Housing Corp",
+  "lender": "Example Mortgagee",
+  "loan_number": "EX-4004",
+  "units": 60,
+  "property": {
+    "city": "Sampleville",
+    "county": "Sample",
+    "state": "OH"
+  },
+  "reserve": {
+    "opening_balance": "142000.00",
+    "lien_waivers": false
+  },
+  "items": [
+    {
+      "code": "R1",
+      "description": "Refrigerators",
+      "budget": "60000.00"
+    },
+    {
+      "code": "R2",
+      "description": "Roof replacement",
+      "budget": "140000.00"
+    },
+    {
+      "code": "R3",
+      "description": "HVAC condensers",
+      "budget": "90000.00"
+    }
+  ],
+  "vendors": [
+    {
+      "name": "Example Appliance Supply",
+      "w9": true,
+      "work": "appliances"
+    },
+    {
+      "name": "Sample Roofing Co",
+      "w9": true,
+      "work": "roofing"
+    },
+    {
+      "name": "Placeholder Heating and Air",
+      "w9": true,
+      "work": "heating and air"
+    }
+  ]
+}

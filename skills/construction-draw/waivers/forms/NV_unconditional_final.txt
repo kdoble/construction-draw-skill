@@ -1,0 +1,14 @@
+UNCONDITIONAL WAIVER AND RELEASE
+UPON FINAL PAYMENT
+Property Name: {project}
+Property Location: {location}
+Undersigned’s Customer: {customer}
+Invoice/Payment Application Number: {app_no}
+Payment Amount: {amount}
+Amount of Disputed Claims: {disputed}
+The undersigned has been paid in full for all work, materials and equipment furnished to the Customer for the above-described Property and does hereby waive and release any notice of lien, any private bond right, any claim for payment and any rights under any similar ordinance, rule or statute related to payment rights that the undersigned has on the above-described Property, except for the payment of Disputed Claims, if any, noted above. The undersigned warrants that he or she either has already paid or will use the money received from this final payment promptly to pay in full all laborers, subcontractors, materialmen and suppliers for all work, materials and equipment that are the subject of this waiver and release.
+Dated: {sign_date}
+{claimant_sign} (Company Name)
+By: {sign_name}
+Its: {sign_title}
+Notice: This document waives rights unconditionally and states that you have been paid for giving up those rights. This document is enforceable against you if you sign it, even if you have not been paid. If you have not been paid, use a conditional release form.

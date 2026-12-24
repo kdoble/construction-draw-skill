@@ -1,0 +1,8 @@
+{
+  "name": "construction-draw",
+  "version": "1.0.0",
+  "description": "Builds construction draw and replacement reserve requests, with pay application, lien waivers and lender forms.",
+  "author": {"name": "Ken Doble"},
+  "license": "MIT",
+  "repository": "https://github.com/kdoble/construction-draw-skill"
+}

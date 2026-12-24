@@ -1,0 +1,40 @@
+{
+  "number": 1,
+  "date": "2026-05-15",
+  "deposits": "0",
+  "interest": "112.40",
+  "lines": [
+    {
+      "code": "P2",
+      "description": "Roof repair, building 1",
+      "location": "Building 1",
+      "quantity": 1,
+      "unit_price": "14200.00",
+      "labor": "8300.00",
+      "amount": "22500.00",
+      "vendor": "Sample Roofing Co",
+      "invoice": "RF-90",
+      "invoice_date": "2026-05-01",
+      "completed": "2026-04-30",
+      "energy_efficient": true,
+      "payment": {
+        "ref": "CHK-RF-90",
+        "date": "2026-04-30",
+        "file": "paid_RF-90.pdf"
+      },
+      "file": "RF-90.pdf",
+      "photo": "photo_RF-90.png"
+    }
+  ],
+  "waivers": [
+    {
+      "vendor": "Sample Roofing Co",
+      "kind": "unconditional",
+      "for": "current",
+      "amount": "22500.00",
+      "through": "2026-05-15",
+      "signed": true,
+      "file": "signed_current_Sample.pdf"
+    }
+  ]
+}

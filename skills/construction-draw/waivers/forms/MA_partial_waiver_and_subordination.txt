@@ -1,0 +1,21 @@
+Partial Waiver and Subordination of Lien
+COMMONWEALTH OF MASSACHUSETTS: Date: {sign_date}
+{county} COUNTY
+Application for Payment No: {app_no}
+OWNER: {owner}
+CONTRACTOR: {contractor}
+LENDER/MORTGAGEE: {lender}
+1. Original Contract Amount: {ma1}
+2. Approved Change Orders: {ma2}
+3. Adjusted Contract Amount: {ma3} (line 1 plus 2)
+4. Completed to Date: {ma4}
+5. Less Retainage: {ma5}
+6. Total Payable to Date: {ma6} (line 4 less line 5)
+7. Less Previous Payments: {ma7}
+8. Current Amount Due: {amount} (line 6 less line 7)
+9. Pending Change Orders: {ma9}
+10. Disputed Claims: {disputed}
+The undersigned who has a contract with {customer} for furnishing labor or materials or both labor and materials or rental equipment, appliances or tools for the erection, alteration, repair or removal of a building or structure or other improvement of real property known and identified as {project} located in {city} (city or town), {county} County, Commonwealth of Massachusetts and owned by {owner}, upon receipt of {amount_words} (${amount}) in payment of an invoice/requisition/application for payment dated {app_date} does hereby:
+(a) waive any and all liens and right of lien on such real property for labor or materials, or both labor and materials, or rental equipment, appliances or tools, performed or furnished through the following date: {through} (payment period), except for retainage, unpaid agreed or pending change orders, and disputed claims as stated above; and
+(b) subordinate any and all liens and right of lien to secure payment for such unpaid, agreed or pending change orders and disputed claims, and such further labor or materials, or both labor and materials, or rental equipment, appliances or tools, except for retainage, performed or furnished at any time through the twenty-fifth day after the end of the above payment period, to the extent of the amount actually advanced by the above lender/mortgagee through such twenty-fifth day.
+Signed under the penalties of perjury this {sign_day} day of {sign_month_year}.

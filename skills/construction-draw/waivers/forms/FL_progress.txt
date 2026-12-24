@@ -1,0 +1,8 @@
+WAIVER AND RELEASE OF LIEN
+UPON PROGRESS PAYMENT
+The undersigned lienor, in consideration of the sum of ${amount}, hereby waives and releases its lien and right to claim a lien for labor, services, or materials furnished through {through} to {customer} on the job of {owner} to the following property:
+{property}
+This waiver and release does not cover any retention or labor, services, or materials furnished after the date specified.
+DATED on {sign_date}.
+{claimant} (Lienor)
+By: {sign_name}

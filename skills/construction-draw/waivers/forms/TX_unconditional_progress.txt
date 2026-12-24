@@ -1,0 +1,12 @@
+NOTICE:
+This document waives rights unconditionally and states that you have been paid for giving up those rights. It is prohibited for a person to require you to sign this document if you have not been paid the payment amount set forth below. If you have not been paid, use a conditional release form.
+UNCONDITIONAL WAIVER AND RELEASE ON PROGRESS PAYMENT
+Project {project}
+Job No. {job_no}
+The signer of this document has been paid and has received a progress payment in the sum of ${amount} for all labor, services, equipment, or materials furnished to the property or to {customer} (person with whom signer contracted) on the property of {owner} (owner) located at {location} (location) to the following extent: {work} (job description). The signer therefore waives and releases any mechanic's lien right, any right arising from a payment bond that complies with a state or federal statute, any common law payment bond right, any claim for payment, and any rights under any similar ordinance, rule, or statute related to claim or payment rights for persons in the signer's position that the signer has on the above referenced project to the following extent:
+This release covers a progress payment for all labor, services, equipment, or materials furnished to the property or to {customer} (person with whom signer contracted) as indicated in the attached statement(s) or progress payment request(s), except for unpaid retention, pending modifications and changes, or other items furnished.
+The signer warrants that the signer has already paid or will use the funds received from this progress payment to promptly pay in full all of the signer's laborers, subcontractors, materialmen, and suppliers for all work, materials, equipment, or services provided for or to the above referenced project in regard to the attached statement(s) or progress payment request(s).
+Date {sign_date}
+{claimant_sign} (Company name)
+By {sign_name} (Signature)
+{sign_title} (Title)

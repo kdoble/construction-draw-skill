@@ -1,0 +1,19 @@
+{
+ "number": 1,
+ "period_from": "2026-03-31",
+ "period_to": "2026-03-31",
+ "basis": "paid",
+ "total": 887400,
+ "equity": 0,
+ "loan": 0,
+ "costs": [
+  {
+   "vendor": "Example Appliance Supply",
+   "invoice": "AP-310",
+   "invoice_date": "2026-03-10",
+   "code": "R1",
+   "cents": 887400
+  }
+ ],
+ "sha256": "a86cc63cd5c0af62515fe08178225ff1415147dfaf4d0f75886a1f95718d0d02"
+}

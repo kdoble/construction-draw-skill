@@ -1,0 +1,5 @@
+{
+  "name": "construction-draw-skill",
+  "owner": {"name": "Ken Doble"},
+  "plugins": [{"name": "construction-draw", "source": "./", "description": "Builds construction draw and replacement reserve requests, with pay application, lien waivers and lender forms."}]
+}

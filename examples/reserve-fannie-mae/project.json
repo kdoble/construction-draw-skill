@@ -1,0 +1,59 @@
+{
+  "type": "reserve",
+  "program": "fannie",
+  "kind": "replacement_reserve",
+  "name": "Birch Example Apartments",
+  "address": "200 Example Road, Sampleville, TX 00000",
+  "borrower": "Birch Example Owner LLC",
+  "lender": "Example Servicer",
+  "loan_number": "EX-2002",
+  "loan_balance": "8400000.00",
+  "units": 120,
+  "property": {
+    "city": "Sampleville",
+    "county": "Sample",
+    "state": "TX"
+  },
+  "contractor": {
+    "contract_date": "2025-12-01"
+  },
+  "reserve": {
+    "opening_balance": "210000.00",
+    "minimum_balance": "50000.00",
+    "minimum_request": "5000.00"
+  },
+  "items": [
+    {
+      "code": "R1",
+      "description": "Refrigerators",
+      "budget": "60000.00"
+    },
+    {
+      "code": "R2",
+      "description": "Roof replacement",
+      "budget": "140000.00"
+    },
+    {
+      "code": "R3",
+      "description": "HVAC condensers",
+      "budget": "90000.00"
+    }
+  ],
+  "vendors": [
+    {
+      "name": "Example Appliance Supply",
+      "w9": true,
+      "work": "appliances"
+    },
+    {
+      "name": "Sample Roofing Co",
+      "w9": true,
+      "work": "roofing"
+    },
+    {
+      "name": "Placeholder Heating and Air",
+      "w9": true,
+      "work": "heating and air"
+    }
+  ]
+}

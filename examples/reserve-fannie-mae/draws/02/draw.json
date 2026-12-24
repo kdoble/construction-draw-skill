@@ -1,0 +1,84 @@
+{
+  "number": 2,
+  "date": "2026-06-30",
+  "deposits": "18000.00",
+  "interest": "640.10",
+  "stated_total": "50125.00",
+  "lines": [
+    {
+      "code": "R2",
+      "description": "Shingle roof, building C",
+      "location": "Building C",
+      "quantity": 1,
+      "unit_price": "31500.00",
+      "labor": "9800.00",
+      "amount": "41300.00",
+      "vendor": "Sample Roofing Co",
+      "invoice": "RF-88",
+      "invoice_date": "2026-06-12",
+      "completed": "2026-06-10",
+      "energy_efficient": true,
+      "payment": {
+        "ref": "CHK-RF-88",
+        "date": "2026-06-10",
+        "file": "paid_RF-88.pdf"
+      },
+      "file": "RF-88.pdf",
+      "photo": "photo_RF-88.png"
+    },
+    {
+      "code": "R3",
+      "description": "2.5 ton condenser",
+      "location": "Units 204, 207, 311",
+      "quantity": 3,
+      "unit_price": "2150.00",
+      "labor": "1500.00",
+      "amount": "7950.00",
+      "vendor": "Placeholder Heating and Air",
+      "invoice": "HV-41",
+      "invoice_date": "2026-05-20",
+      "completed": "2026-05-22",
+      "energy_efficient": true,
+      "payment": {
+        "ref": "CHK-HV-41",
+        "date": "2026-05-22",
+        "file": "paid_HV-41.pdf"
+      },
+      "file": "HV-41.pdf",
+      "photo": "photo_HV-41.png"
+    },
+    {
+      "code": "X1",
+      "description": "Water heater, laundry room",
+      "location": "Building A laundry",
+      "quantity": 1,
+      "unit_price": "875.00",
+      "labor": "0.00",
+      "amount": "875.00",
+      "vendor": "Placeholder Heating and Air",
+      "invoice": "HV-44",
+      "invoice_date": "2026-06-02",
+      "completed": "2026-06-03",
+      "energy_efficient": true,
+      "payment": {
+        "ref": "CHK-HV-44",
+        "date": "2026-06-03",
+        "file": "paid_HV-44.pdf"
+      },
+      "file": "HV-44.pdf",
+      "photo": "photo_HV-44.png",
+      "why": "The old unit failed and leaked. It serves 40 units and is a capital item."
+    }
+  ],
+  "waivers": [
+    {
+      "vendor": "Sample Roofing Co",
+      "kind": "unconditional",
+      "for": "current",
+      "amount": "41300.00",
+      "through": "2026-06-30",
+      "signed": true,
+      "file": "signed_current_Sample.pdf"
+    }
+  ]
+}

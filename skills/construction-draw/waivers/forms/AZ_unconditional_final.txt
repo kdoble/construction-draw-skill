@@ -1,0 +1,10 @@
+Unconditional waiver and release on final payment
+Project: {project}
+Job No.: {job_no}
+The undersigned has been paid in full for all labor, services, equipment or material furnished to the jobsite or to {customer}, (person with whom undersigned contracted) on the job of {owner} located at {location} (owner) (job description)
+and does hereby waive and release any right to mechanic's lien, any state or federal statutory bond right, any private bond right, any claim for payment and any rights under any similar ordinance, rule or statute related to claim or payment rights for persons in the undersigned's position, except for disputed claims for extra work in the amount of ${disputed}.
+The undersigned warrants that he either has already paid or will use the monies he receives from this final payment to promptly pay in full all of his laborers, subcontractors, materialmen and suppliers for all work, materials, equipment or services provided for or to the above referenced project.
+Dated: {sign_date} {claimant_sign} (Company name)
+By: {sign_name} (Signature)
+{sign_title} (Title)
+Notice: This document waives rights unconditionally and states that you have been paid for giving up those rights. This document is enforceable against you if you sign it, even if you have not been paid. If you have not been paid, use a conditional release form.

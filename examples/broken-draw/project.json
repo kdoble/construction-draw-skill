@@ -1,0 +1,98 @@
+{
+  "type": "construction",
+  "name": "Maple Example Apartments",
+  "address": "100 Example Way, Sampleville, TN 00000",
+  "borrower": "Maple Example Owner LLC",
+  "lender": "Example Bank",
+  "loan_number": "EX-1001",
+  "architect": "Example Design Studio",
+  "property": {
+    "city": "Sampleville",
+    "county": "Sample",
+    "state": "TN"
+  },
+  "contractor": {
+    "name": "Sample Builders Inc",
+    "contract_date": "2025-11-15",
+    "retainage_escrow": {
+      "bank": "Example Escrow Bank",
+      "deposited": "17850.00"
+    }
+  },
+  "loan": {
+    "amount": "720000.00",
+    "equity": "180000.00",
+    "equity_first": true,
+    "minimum_draw": "10000.00"
+  },
+  "budget": [
+    {
+      "code": "100",
+      "description": "Construction contract",
+      "category": "hard",
+      "original": "750000.00"
+    },
+    {
+      "code": "200",
+      "description": "Architect",
+      "category": "soft",
+      "original": "50000.00"
+    },
+    {
+      "code": "210",
+      "description": "Title and legal",
+      "category": "soft",
+      "original": "20000.00"
+    },
+    {
+      "code": "300",
+      "description": "Interest reserve",
+      "category": "reserve",
+      "original": "30000.00"
+    },
+    {
+      "code": "900",
+      "description": "Contingency",
+      "category": "contingency",
+      "original": "50000.00"
+    }
+  ],
+  "budget_changes": [
+    {
+      "from": "900",
+      "to": "100",
+      "amount": "12000.00",
+      "date": "2026-02-10",
+      "approved_by": "Example Bank, email of 2026-02-10",
+      "reason": "Change order 1, rotten roof deck"
+    }
+  ],
+  "vendors": [
+    {
+      "name": "Sample Builders Inc",
+      "w9": true,
+      "coi_expires": "2026-12-31",
+      "work": "general construction"
+    },
+    {
+      "name": "Example Design Studio",
+      "w9": true,
+      "work": "architecture"
+    },
+    {
+      "name": "Placeholder Title Co",
+      "w9": true,
+      "lien_rights": false
+    }
+  ],
+  "required_documents": [
+    {
+      "name": "Inspection report",
+      "clause": "Loan agreement 4.2(c), sample"
+    },
+    {
+      "name": "Title date-down",
+      "clause": "Loan agreement 4.2(e), sample"
+    }
+  ]
+}

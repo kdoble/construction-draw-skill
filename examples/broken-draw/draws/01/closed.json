@@ -1,0 +1,26 @@
+{
+ "number": 1,
+ "period_from": "2026-01-01",
+ "period_to": "2026-01-31",
+ "basis": "invoiced",
+ "total": 16800000,
+ "equity": 16800000,
+ "loan": 0,
+ "costs": [
+  {
+   "vendor": "Sample Builders Inc",
+   "invoice": "APP-1",
+   "invoice_date": "2026-01-31",
+   "code": "100",
+   "cents": 16150000
+  },
+  {
+   "vendor": "Example Design Studio",
+   "invoice": "D-101",
+   "invoice_date": "2026-01-20",
+   "code": "200",
+   "cents": 650000
+  }
+ ],
+ "sha256": "8230297358ef156893aaacef769a85b869dbda72ae596fe18827649c41ca83bd"
+}

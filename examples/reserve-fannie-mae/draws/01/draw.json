@@ -1,0 +1,29 @@
+{
+  "number": 1,
+  "date": "2026-03-31",
+  "deposits": "9000.00",
+  "interest": "310.25",
+  "lines": [
+    {
+      "code": "R1",
+      "description": "18 cu ft refrigerator",
+      "location": "Units 101 to 112",
+      "quantity": 12,
+      "unit_price": "689.50",
+      "labor": "600.00",
+      "amount": "8874.00",
+      "vendor": "Example Appliance Supply",
+      "invoice": "AP-310",
+      "invoice_date": "2026-03-10",
+      "completed": "2026-03-18",
+      "energy_efficient": true,
+      "payment": {
+        "ref": "CHK-AP-310",
+        "date": "2026-03-18",
+        "file": "paid_AP-310.pdf"
+      },
+      "file": "AP-310.pdf",
+      "photo": "photo_AP-310.png"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+Citation: Tex. Prop. Code 53.284(e)
+Source URL: https://tcss.legis.texas.gov/resources/PR/htm/PR.53.htm
+Date fetched: 2026-12-24
+Status: VERBATIM FROM OFFICIAL SOURCE
+Effective / last amended: eff. 2012-01-01; 53.281 amended eff. 2022-01-01
+Extraction note: Includes top NOTICE (bold, >= largest type, min 10 pt). The line "(2) below the notice, read:" is statutory instruction, NOT part of the form.
+----- FORM TEXT BELOW -----
+"NOTICE:
+
+"This document waives rights unconditionally and states that you have been paid for giving up those rights. It is prohibited for a person to require you to sign this document if you have not been paid the payment amount set forth below. If you have not been paid, use a conditional release form."; and
+(2) below the notice, read:
+"UNCONDITIONAL WAIVER AND RELEASE ON FINAL PAYMENT
+
+"Project ___________________
+"Job No. ___________________
+"The signer of this document has been paid in full for all labor, services, equipment, or materials furnished to the property or to ___________________ (person with whom signer contracted) on the property of ______________________ (owner) located at ______________________ (location) to the following extent: ______________________ (job description). The signer therefore waives and releases any mechanic's lien right, any right arising from a payment bond that complies with a state or federal statute, any common law payment bond right, any claim for payment, and any rights under any similar ordinance, rule, or statute related to claim or payment rights for persons in the signer's position.
+"The signer warrants that the signer has already paid or will use the funds received from this final payment to promptly pay in full all of the signer's laborers, subcontractors, materialmen, and suppliers for all work, materials, equipment, or services provided for or to the above referenced project up to the date of this waiver and release.
+"Date ____________________________
+"_________________________________ (Company name)
+"By ______________________________ (Signature)
+"_________________________________ (Title)"

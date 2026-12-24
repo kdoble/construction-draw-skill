@@ -1,0 +1,51 @@
+{
+  "type": "reserve",
+  "program": "freddie",
+  "kind": "repair_escrow",
+  "name": "Cedar Example Townhomes",
+  "address": "300 Example Lane, Sampleville, GA 00000",
+  "borrower": "Cedar Example Owner LLC",
+  "lender": "Example Servicer",
+  "loan_number": "EX-3003",
+  "units": 48,
+  "property": {
+    "city": "Sampleville",
+    "county": "Sample",
+    "state": "GA"
+  },
+  "reserve": {
+    "opening_balance": "96250.00",
+    "lien_waivers": true
+  },
+  "items": [
+    {
+      "code": "P1",
+      "description": "Stair tread replacement",
+      "budget": "28000.00",
+      "deadline": "2026-06-30"
+    },
+    {
+      "code": "P2",
+      "description": "Roof repair, buildings 1 and 2",
+      "budget": "49000.00",
+      "deadline": "2026-09-30"
+    }
+  ],
+  "vendors": [
+    {
+      "name": "Example Appliance Supply",
+      "w9": true,
+      "work": "appliances"
+    },
+    {
+      "name": "Sample Roofing Co",
+      "w9": true,
+      "work": "roofing"
+    },
+    {
+      "name": "Placeholder Heating and Air",
+      "w9": true,
+      "work": "heating and air"
+    }
+  ]
+}

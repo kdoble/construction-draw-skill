@@ -1,0 +1,14 @@
+Citation: Fla. Stat. 713.20(4)
+Source URL: http://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0713/Sections/0713.20.html
+Date fetched: 2026-12-24
+Status: VERBATIM FROM OFFICIAL SOURCE
+Effective / last amended: Laws of Fla. ch. 99-6 (last history entry)
+Extraction note: Florida defines one progress form, not split into conditional/unconditional. See 713.20(7) for conditioning on check payment.
+----- FORM TEXT BELOW -----
+WAIVER AND RELEASE OF LIEN
+UPON PROGRESS PAYMENT
+The undersigned lienor, in consideration of the sum of $ , hereby waives and releases its lien and right to claim a lien for labor, services, or materials furnished through (insert date) to (insert the name of your customer) on the job of (insert the name of the owner) to the following property:
+ (description of property) 
+This waiver and release does not cover any retention or labor, services, or materials furnished after the date specified.
+DATED on , (year) . (Lienor) 
+By:

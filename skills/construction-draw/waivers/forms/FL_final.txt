@@ -1,0 +1,7 @@
+WAIVER AND RELEASE OF LIEN
+UPON FINAL PAYMENT
+The undersigned lienor, in consideration of the final payment in the amount of ${amount}, hereby waives and releases its lien and right to claim a lien for labor, services, or materials furnished to {customer} on the job of {owner} to the following described property:
+{property}
+DATED on {sign_date}.
+{claimant} (Lienor)
+By: {sign_name}
