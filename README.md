@@ -25,7 +25,7 @@ You need Claude Code, or another AI tool that can run programs on your computer,
 /plugin install construction-draw@construction-draw-skill
 ```
 
-In another AI tool, download this repo and tell the AI: "Read AGENTS.md and follow it."
+In another AI tool, download this repo (<https://github.com/kdoble/construction-draw-skill>, button **Code**, then **Download ZIP**) and tell the AI: "Read AGENTS.md and follow it."
 
 **2. Put your papers in one folder.** Invoices, the budget, the loan terms, and the last draw if there was one.
 
@@ -63,7 +63,7 @@ Some sites do not let a program read them. Georgia and Mississippi are often lik
 
 ## Try it on made-up papers
 
-The examples are made up. No real people, companies or properties. Download this repo, then:
+The examples are made up. No real people, companies or properties. Download [this repo](https://github.com/kdoble/construction-draw-skill), then:
 
 ```
 python3 skills/construction-draw/scripts/install.py
