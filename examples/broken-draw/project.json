@@ -23,8 +23,21 @@
     "amount": "720000.00",
     "equity": "180000.00",
     "equity_first": true,
-    "minimum_draw": "10000.00"
+    "minimum_draw": "10000.00",
+    "days_between_draws": 28
   },
+  "retainage_required": {
+    "work": 5,
+    "stored": 5,
+    "clause": "Loan agreement 4.4 and contract 9.8, sample"
+  },
+  "lender_forms": [
+    {
+      "form": "bank_form.xlsx",
+      "map": "bank_form_map.json"
+    }
+  ],
+  "budget_stated_total": "900000.00",
   "budget": [
     {
       "code": "100",

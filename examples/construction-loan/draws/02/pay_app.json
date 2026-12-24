@@ -12,7 +12,9 @@
       "number": 1,
       "description": "Replace rotten roof deck",
       "amount": "12000.00",
-      "status": "approved"
+      "status": "approved",
+      "date": "2026-02-10",
+      "approved_by": "Owner and Example Bank"
     },
     {
       "number": 2,

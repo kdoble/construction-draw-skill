@@ -26,7 +26,8 @@ def ca(*extra):
     return [(a, f"{a} {b}") for a, b in lab]
 GA_B = ["AND PAYMENT BOND RIGHTS UPON", "STATE OF GEORGIA", "COUNTY OF {county}", "THE UNDERSIGNED MECHANIC", "{property}", "(DESCRIBE THE PROPERTY UPON", "UPON THE RECEIPT",
         "GIVEN UNDER", "{sign_name}", "{sign_title}", "{witness}", "{witness_address}", "NOTICE:", "PURSUANT TO", "THE ABOVE FACTS", "SWORN TO", "{notary}", "WITHIN SEVEN"]
-MS_B = ["STATE OF MISSISSIPPI", "COUNTY OF {county}", "THE UNDERSIGNED MECHANIC", "(DESCRIBE THE PROPERTY UPON", "UPON THE RECEIPT OF THE SUM", "PURSUANT TO", "THE ABOVE FACTS",
+MS_P = [("(DESCRIBE THE PROPERTY UPON", "{property} (DESCRIBE THE PROPERTY UPON")]  # the official text leaves this line for the description
+MS_B = ["STATE OF MISSISSIPPI", "COUNTY OF {county}", "THE UNDERSIGNED MECHANIC", "{property}", "(DESCRIBE THE PROPERTY UPON", "UPON THE RECEIPT OF THE SUM", "PURSUANT TO", "THE ABOVE FACTS",
         "{sign_name}", "BY: {", "ITS: {", "SWORN TO", "{notary}", "NOTICE:", "WITHIN TWO"]
 MI_B = ["My/our contract", "I/we have a contract", "This waiver", "If the improvement", "{sign_name}", "Signed on:", "Address:", "Telephone:", "DO NOT SIGN"]
 NV_B = ["UPON PROGRESS", "UPON FINAL", "Property Name:", "Property Location:", "Undersigned’s Customer:", "Invoice/Payment", "Payment Amount:", "Payment Period:", "Amount of Disputed",
@@ -68,9 +69,9 @@ FORMS = {
  "MI_full_unconditional": (["(c)"], [], f"customer work property sign_name _ sign_date address _ phone", MI_B),
  "MO_unconditional_final_residential": (["Claimant's legal name and the name, title or position, address, and telephone number of the person executing the unconditional final lien waiver on behalf of claimant shall be typed or legibly printed immediately above or below the signature, and the date that the document was signed shall be typed or legibly printed immediately adjacent to the signature."],
      [("Claimant (provide legal name and address of Claimant)", "Claimant {claimant}, {address},"), ("(Provide legal description of the Property)", "{property}")], "", ["FOR RESIDENTIAL", "Claimant {", "{property}"]),
- "MS_interim_waiver": ([], [], f"{ms} amount through {sigms}", MS_B),
- "MS_final_waiver": ([], [], f"{ms} amount {sigms} {sigms}", MS_B),
- "MS_affidavit_of_nonpayment": ([], [], f"{ms} waiver_date waiver_year amount {sigms}", MS_B),
+ "MS_interim_waiver": ([], MS_P, f"{ms} amount through {sigms}", MS_B),
+ "MS_final_waiver": ([], MS_P, f"{ms} amount {sigms} {sigms}", MS_B),
+ "MS_affidavit_of_nonpayment": ([], MS_P, f"{ms} waiver_date waiver_year amount {sigms}", MS_B),
  "NV_conditional_progress": ([], [], f"project location customer app_no amount sign_date {SIG}", NV_B),
  "NV_conditional_final": ([], [], f"project location customer app_no amount period disputed sign_date {SIG}", NV_B),
  "NV_unconditional_progress": (NV_DROP, [], f"project location customer app_no amount sign_date {SIG}", NV_B),

@@ -12,15 +12,72 @@
    "invoice": "APP-1",
    "invoice_date": "2026-01-31",
    "code": "100",
-   "cents": 16150000
+   "cents": 16150000,
+   "file_sha": "ab641ff77d390988cc9c65ac8b6965ea1429769340d64ff19ff79fc37078720f",
+   "held": 0
   },
   {
    "vendor": "Example Design Studio",
    "invoice": "D-101",
    "invoice_date": "2026-01-20",
    "code": "200",
-   "cents": 650000
+   "cents": 650000,
+   "file_sha": "859749547a69918248da2685d316c2bbeddb525c899adb27960eb0e21d7b2ba0",
+   "held": 0
   }
  ],
- "sha256": "8230297358ef156893aaacef769a85b869dbda72ae596fe18827649c41ca83bd"
+ "inputs": {
+  "draw.json": "16921c04331db1e91f7b28bad214c3339c57b8e2d1b2e528829f998a3410e920",
+  "pay_app.json": "b946c9e4dddfdb9a0c927bdec78d9fc9910314c36faf0f92bc0fddf23605e33d",
+  "files/APP-1.pdf": "ab641ff77d390988cc9c65ac8b6965ea1429769340d64ff19ff79fc37078720f",
+  "files/D-101.pdf": "859749547a69918248da2685d316c2bbeddb525c899adb27960eb0e21d7b2ba0",
+  "files/inspection.pdf": "40aa2664476622039794bcf1eadd314581053ccad69a204317c7db93a0808775",
+  "files/signed_current_Example.pdf": "09dc8e2e9165e3d3c877a21de86fef4d823c656abc41e926a3f50cd5a2b18256",
+  "files/signed_current_Sample.pdf": "63fc455d697a54795bc5e8d2b764f27092110e7169c04b1877638fc9065f6c07",
+  "files/title.pdf": "2b2d715d6bcf29658f39892ce207b0c9aed89eea254612c298c497546bd29e1b"
+ },
+ "terms": {
+  "required_documents": [
+   "inspectionreport",
+   "titledatedown"
+  ],
+  "photos_required": false,
+  "state": "TN",
+  "contractor": "samplebuildersinc",
+  "lien rights": {
+   "samplebuildersinc": true,
+   "exampledesignstudio": true,
+   "placeholdertitleco": false
+  },
+  "retainage_required work": "5",
+  "retainage_required stored": "5",
+  "retainage_exception": false,
+  "loan amount": 72000000,
+  "equity": 18000000,
+  "equity_first": true,
+  "minimum_draw": 1000000,
+  "days_between_draws": 28,
+  "budget 100": 75000000,
+  "budget 200": 5000000,
+  "budget 210": 2000000,
+  "budget 300": 3000000,
+  "budget 900": 5000000
+ },
+ "papers": {
+  "ab641ff77d390988cc9c65ac8b6965ea1429769340d64ff19ff79fc37078720f": "Invoice APP-1, Sample Builders Inc",
+  "text:aa7397fd06b5164a946b62144bb447c88d214d4cbf5110ab68f463ebe610fea6": "Invoice APP-1, Sample Builders Inc",
+  "859749547a69918248da2685d316c2bbeddb525c899adb27960eb0e21d7b2ba0": "Invoice D-101, Example Design Studio",
+  "text:956abf0b67466fe219e79bb593095e5a366aded4d7948e0c5f5f9fd3624d7632": "Invoice D-101, Example Design Studio",
+  "63fc455d697a54795bc5e8d2b764f27092110e7169c04b1877638fc9065f6c07": "Signed waiver, Sample Builders Inc, current draw",
+  "text:6f884b1f085ff0edbd789e6cc93d41aa9dfefca76abd204e874fcfc2ff86c9ca": "Signed waiver, Sample Builders Inc, current draw",
+  "09dc8e2e9165e3d3c877a21de86fef4d823c656abc41e926a3f50cd5a2b18256": "Signed waiver, Example Design Studio, current draw",
+  "text:43fbf5ea06992188fa6f4b8753cf9c223bd67dc33f79cc3d10e59ed4f2783d78": "Signed waiver, Example Design Studio, current draw",
+  "40aa2664476622039794bcf1eadd314581053ccad69a204317c7db93a0808775": "Inspection report",
+  "text:dca20ea9ae0707d222afc7ba3af12ce98eeb9c1a037e15fd0974a3304f5e5c49": "Inspection report",
+  "2b2d715d6bcf29658f39892ce207b0c9aed89eea254612c298c497546bd29e1b": "Title date-down",
+  "text:65470f8e9fe086b849b1540d2c8e5cfe11762a8a4eb9e14bc703d6ddac957174": "Title date-down"
+ },
+ "finals": [],
+ "previous_sha256": null,
+ "sha256": "9f33649a22e63d9c8864019117d32a3ca9d3dc80827f06c489a2c2ccf0c390d7"
 }

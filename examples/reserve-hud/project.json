@@ -7,7 +7,10 @@
   "borrower": "Oak Example Housing Corp",
   "lender": "Example Mortgagee",
   "loan_number": "EX-4004",
+  "loan_date": "2019-05-01",
+  "narrative": "Four refrigerators failed and were replaced. Six condensers on building 2 are past their useful life, and parts are no longer made.",
   "units": 60,
+  "initial_monthly_deposit": "500.00",
   "property": {
     "city": "Sampleville",
     "county": "Sample",

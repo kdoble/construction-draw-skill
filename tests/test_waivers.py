@@ -4,7 +4,7 @@ ROOT = Path(__file__).parents[1]
 sys.path[:0] = [str(ROOT / "skills/construction-draw/scripts"), str(ROOT / "tools")]
 import make_waiver_forms as M
 from engine import DrawError
-from waivers import BY_HAND, fill, select
+from waivers import BY_HAND, LAYOUT, SIGN_BLOCK, fill, form_text, select
 
 def words(text): return re.findall(r"[A-Za-z0-9§]+", text)
 
@@ -20,6 +20,23 @@ class Verbatim(unittest.TestCase):
                     if "(" in a and "{" in b: src = src.replace(a, re.sub(r"\{\w+\}", " ", b), 1)
                 form = (M.ROOT / "forms" / f"{name}.txt").read_text(encoding="utf-8")
                 self.assertEqual(words(src.replace("_", " ")), words(re.sub(r"\{\w+\}", " ", form)))
+    def test_layout_moves_captions_and_changes_no_word(self):
+        for name in M.FORMS:
+            raw = (M.ROOT / "forms" / f"{name}.txt").read_text(encoding="utf-8"); shown = form_text(name).removesuffix(SIGN_BLOCK.get(name[:2], ""))
+            with self.subTest(form=name): self.assertEqual(sorted(re.findall(r"\{\w+\}|[A-Za-z0-9§]+", raw)), sorted(re.findall(r"\{\w+\}|[A-Za-z0-9§]+", shown)))
+        for st, pairs in LAYOUT.items():
+            for old, _ in pairs: self.assertTrue(any(old in p.read_text(encoding="utf-8") for p in (M.ROOT / "forms").glob(f"{st}_*.txt")), old)
+    def test_captions_stand_beside_their_blanks(self):
+        t = "\n".join(form_text(n) for n in M.FORMS)
+        for bad in ("to (other contracting party)", "retention, (date)", "{address} (date)", "{claimant} (amount of check)", "{location} (owner)", "payment. Signature"): self.assertNotIn(bad, t)
+        self.assertIn("{sign_date} (date)", t)
+    def test_every_waiver_names_the_property_and_can_be_signed(self):
+        for n in M.FORMS:
+            if "affidavit" in n: continue
+            t = form_text(n)
+            with self.subTest(form=n):
+                self.assertRegex(t, r"\{(property|location|project)\}"); self.assertIn("{sign_name}", t); self.assertRegex(t, r"\{sign_(date|day)\}|\{notary_day\}")
+                if n[:2] in ("GA", "MS", "MO", "MI", "FL"): self.assertIn("{property}", t)
     def test_every_source_has_a_form(self):
         self.assertEqual({p.stem for p in (M.ROOT / "source").glob("*.txt")}, set(M.FORMS))
         self.assertEqual({p.stem for p in (M.ROOT / "forms").glob("*.txt")}, set(M.FORMS))
@@ -51,6 +68,35 @@ class Filled(unittest.TestCase):
         self.assertIsNone(select("MO", "unconditional", "final", {"property": {}})[0])
     def test_bad_state(self):
         with self.assertRaises(DrawError): select("Texas", "conditional", "progress", {})
+
+class ReadBack(unittest.TestCase):
+    def test_each_form_is_known_again_from_its_page(self):
+        """Print every form for every state, read the page, and tell which form it is. A final form never reads as a progress form."""
+        import tempfile
+        from pathlib import Path
+        import documents, waivers
+        from evidence import words_in
+        at = Path(tempfile.mkdtemp()) / "w.pdf"
+        for state in sorted(waivers.STATUTORY) + ["TN", "OH"]:
+            for home in (False, True):
+                p = {"name": "Sample", "address": "1 Example Way", "borrower": "Sample Owner", "property": {"state": state, "residential": home}, "contractor": {"name": "Sample Builders"}}
+                for kind in ("conditional", "unconditional"):
+                    for scope in ("progress", "final"):
+                        with self.subTest(state=state, kind=kind, scope=scope):
+                            w = waivers.fill(p, {"name": "Sample Builders", "work": "roofing"}, {"kind": kind, "scope": scope, "cents": 12345, "through": "2026-02-28"})
+                            documents.waiver_pdf(at, w); like = waivers.reads_as(words_in(at), p)
+                            self.assertIn((kind, scope), like)
+                            for k, s in like - {(kind, scope)}:
+                                self.assertEqual(waivers.select(state, k, s, p)[0], w["form"], "two different forms read the same")
+    def test_other_papers_are_no_form(self):
+        import draw, waivers
+        for fair in ("Claimant waives any and all liens for work furnished through 2026-01-31.", "The undersigned does hereby waive and release any and all lien on account of labor furnished to this date.",
+                     "Claimant releases all lien rights to the extent of the payment of $1,500.00 received.", "This waiver does not release any lien rights for retainage.", "This is not a full and final release.", "The claimant has not been paid in full."):
+            with self.subTest(fair): self.assertIsNone(draw.gives_up_all(fair))
+        for wide in ("The vendor surrenders its lien rights entirely.", "Claimant waives its lien and right to claim a lien on the property.", "The undersigned releases the owner from liens of every kind."):
+            with self.subTest(wide): self.assertIsNotNone(draw.gives_up_all(wide))
+        self.assertEqual(waivers.reads_as("Invoice 12 from Sample Builders for roofing at 1 Example Way, total due 500.00", {"property": {"state": "TX"}}), set())
+
 
 if __name__ == "__main__":
     unittest.main()

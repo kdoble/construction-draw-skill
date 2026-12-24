@@ -7,6 +7,7 @@
   "borrower": "Cedar Example Owner LLC",
   "lender": "Example Servicer",
   "loan_number": "EX-3003",
+  "loan_date": "2026-01-15",
   "units": 48,
   "property": {
     "city": "Sampleville",

@@ -1,0 +1,40 @@
+{
+ "number": 1,
+ "period_from": "2026-01-31",
+ "period_to": "2026-01-31",
+ "basis": "invoiced",
+ "total": 16150000,
+ "equity": 0,
+ "loan": 0,
+ "costs": [
+  {
+   "vendor": "Sample Builders Inc",
+   "invoice": "App 1",
+   "invoice_date": "2026-01-31",
+   "code": "",
+   "cents": 16150000
+  }
+ ],
+ "inputs": {
+  "draw.json": "d6f09e2ac4166487b47baa365cd0ddcec69f62b456d218301c94a242dde522d6",
+  "pay_app.json": "b946c9e4dddfdb9a0c927bdec78d9fc9910314c36faf0f92bc0fddf23605e33d",
+  "files/signed_current_Sample.pdf": "86cbcd4966ea7f3e637300aef7e9e3e80f47c0dadedd6051e8f0ec98a2112f30"
+ },
+ "terms": {
+  "required_documents": [],
+  "photos_required": false,
+  "state": "TN",
+  "contractor": "samplebuildersinc",
+  "lien rights": {},
+  "retainage_required work": "5",
+  "retainage_required stored": "5",
+  "retainage_exception": false
+ },
+ "papers": {
+  "86cbcd4966ea7f3e637300aef7e9e3e80f47c0dadedd6051e8f0ec98a2112f30": "Signed waiver, Sample Builders Inc, current draw",
+  "text:6f884b1f085ff0edbd789e6cc93d41aa9dfefca76abd204e874fcfc2ff86c9ca": "Signed waiver, Sample Builders Inc, current draw"
+ },
+ "finals": [],
+ "previous_sha256": null,
+ "sha256": "e8b1816e3a8b7719e332a6bd4809924d6c68d01139f1cedc7a7075196448d6b2"
+}

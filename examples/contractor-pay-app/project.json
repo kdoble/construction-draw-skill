@@ -1,0 +1,28 @@
+{
+  "type": "contractor",
+  "name": "Maple Example Apartments",
+  "address": "100 Example Way, Sampleville, TN 00000",
+  "architect": "Example Design Studio",
+  "property": {
+    "city": "Sampleville",
+    "county": "Sample",
+    "state": "TN"
+  },
+  "retainage_required": {
+    "work": 5,
+    "stored": 5,
+    "clause": "Loan agreement 4.4 and contract 9.8, sample"
+  },
+  "owner": "Maple Example Owner LLC",
+  "contractor": {
+    "name": "Sample Builders Inc",
+    "contract_date": "2025-11-15",
+    "retainage_escrow": {
+      "bank": "Example Escrow Bank",
+      "deposited": "17850.00"
+    },
+    "address": "50 Example Yard, Sampleville, TN 00000",
+    "phone": "555-0100",
+    "work": "general construction"
+  }
+}

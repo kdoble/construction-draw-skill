@@ -3,6 +3,8 @@
   "date": "2026-03-31",
   "deposits": "9000.00",
   "interest": "310.25",
+  "lender_balance": "219310.25",
+  "lender_balance_file": "statement.pdf",
   "lines": [
     {
       "code": "R1",

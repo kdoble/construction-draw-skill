@@ -22,4 +22,4 @@ if __name__ == "__main__":
         bad = [(n, e) for n, c, e in pool.map(run, jobs) if c]
     for n, e in bad: print(e)
     print(f"{len(found)} tests, {len(bad)} failed groups")
-    sys.exit(1 if bad or len(found) < 70 else 0)
+    sys.exit(1 if bad or len(found) < 90 else 0)

@@ -1,0 +1,60 @@
+{
+  "number": 1,
+  "period_to": "2026-01-31",
+  "original_contract": "750000.00",
+  "previous_certificates": "0",
+  "retainage": {
+    "work": 5,
+    "stored": 5
+  },
+  "lines": [
+    {
+      "id": "1",
+      "description": "Demolition",
+      "scheduled": "60000.00",
+      "previous": "0.00",
+      "this_period": "60000.00",
+      "stored": "0.00"
+    },
+    {
+      "id": "2",
+      "description": "Roofing",
+      "scheduled": "180000.00",
+      "previous": "0.00",
+      "this_period": "90000.00",
+      "stored": "0.00"
+    },
+    {
+      "id": "3",
+      "description": "Plumbing",
+      "scheduled": "140000.00",
+      "previous": "0.00",
+      "this_period": "0.00",
+      "stored": "20000.00"
+    },
+    {
+      "id": "4",
+      "description": "Electrical",
+      "scheduled": "130000.00",
+      "previous": "0.00",
+      "this_period": "0.00",
+      "stored": "0.00"
+    },
+    {
+      "id": "5",
+      "description": "Unit interiors",
+      "scheduled": "200000.00",
+      "previous": "0.00",
+      "this_period": "0.00",
+      "stored": "0.00"
+    },
+    {
+      "id": "6",
+      "description": "Site work",
+      "scheduled": "40000.00",
+      "previous": "0.00",
+      "this_period": "0.00",
+      "stored": "0.00"
+    }
+  ]
+}

@@ -3,6 +3,8 @@
   "date": "2026-04-30",
   "deposits": "6000.00",
   "interest": "205.00",
+  "lender_balance": "148205.00",
+  "lender_balance_file": "statement.pdf",
   "lines": [
     {
       "code": "R1",
@@ -36,11 +38,22 @@
       "advance": true,
       "energy_efficient": true,
       "bids": [
-        "bid_1.pdf",
-        "bid_2.pdf",
-        "bid_3.pdf"
+        {
+          "vendor": "Placeholder Heating and Air",
+          "amount": "18400.00",
+          "file": "bid_1.pdf"
+        },
+        {
+          "vendor": "Sample Cooling Co",
+          "amount": "19950.00",
+          "file": "bid_2.pdf"
+        },
+        {
+          "vendor": "Example Mechanical Inc",
+          "amount": "21100.00",
+          "file": "bid_3.pdf"
+        }
       ],
-      "file": "bid_1.pdf",
       "vendor": "Placeholder Heating and Air"
     }
   ]

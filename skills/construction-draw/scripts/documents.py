@@ -1,9 +1,13 @@
 """Excel and PDF output. The layout and wording are our own, not AIA's."""
 from __future__ import annotations
 
+import io
+import os
+import re
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -16,6 +20,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
+from reportlab.pdfgen import canvas
 from reportlab.platypus import Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from engine import DrawError, cents, money
@@ -50,6 +55,7 @@ def _sheet(wb, title, headers, widths):
     ws.page_setup.orientation, ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = "landscape", 1, 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.print_title_rows = "1:1"
+    ws.oddHeader.center.text, ws.oddFooter.center.text = getattr(wb, "label", ""), "&A, page &P of &N"
     return ws
 
 
@@ -121,62 +127,131 @@ def draw_sheets(wb, draw):
     _put(ws, f"K{n}", f"=IF(F{n}=0,0,I{n}/F{n})", "0.0%")
     for c in range(1, 12):
         ws.cell(n, c).font, ws.cell(n, c).border = BOLD, Border(top=THIN)
-    d = _sheet(wb, "Cost detail", ["No.", "Vendor", "Invoice", "Invoice date", "Code", "Amount", "Payment ref", "Paid on", "Cleared", "File"],
-               [6, 34, 18, 13, 9, 16, 16, 13, 13, 36])
+    d = _sheet(wb, "Cost detail", ["No.", "Vendor", "Invoice", "Invoice date", "Code", "Amount", "Payment ref", "Paid on", "Cleared", "File", "Retainage held"],
+               [6, 34, 18, 13, 9, 16, 16, 13, 13, 36, 16])
     for r, c in enumerate(draw.costs, 2):
         p = c.get("payment") or {}
         d[f"A{r}"] = r - 1
         for i, v in ((2, c.get("vendor")), (3, c.get("invoice")), (4, c.get("invoice_date")), (5, c["code"]),
                      (7, p.get("ref")), (8, p.get("date")), (9, p.get("cleared")), (10, c.get("file"))):
             _text(d, r, i, v)
-        _put(d, f"F{r}", c["cents"] / 100)
+        _put(d, f"F{r}", c["cents"] / 100); _put(d, f"K{r}", c.get("held", 0) / 100)
     m = len(draw.costs) + 2
     d[f"B{m}"] = "Total"
-    _put(d, f"F{m}", f"=SUM(F2:F{m - 1})")
+    _put(d, f"F{m}", f"=SUM(F2:F{m - 1})"); _put(d, f"K{m}", f"=SUM(K2:K{m - 1})")
     d[f"B{m}"].font = d[f"F{m}"].font = BOLD
-    return {("Draw summary", f"F{n}"): draw.revised_budget, ("Draw summary", f"H{n}"): draw.total,
+    s = _sheet(wb, "Sources", ["Source", "Total", "Earlier draws", "This draw", "Left"], [22, 18, 18, 18, 18])
+    extra, t = draw.above_equity, 5 if draw.above_equity else 4
+    s["A2"], s["A3"], s[f"A{t}"] = "Borrower equity", "Loan", "Total"
+    if extra:
+        s["A4"] = "Borrower, past its equity"; _put(s, "B4", extra / 100); _put(s, "C4", extra / 100); _put(s, "D4", 0); _put(s, "E4", "=B4-C4-D4")
+    for r, (v, before) in enumerate(((draw.equity, draw.equity_previous - extra), (draw.loan, draw.loan_previous)), 2):
+        _put(s, f"B{r}", v / 100); _put(s, f"C{r}", before / 100)
+    _put(s, "D2", f"=MAX(0,MIN('Draw summary'!H{n},B2-C2))" if draw.equity_first else 0); _put(s, "D3", f"='Draw summary'!H{n}-D2" + (f"+{draw.carried / 100}" if draw.carried else ""))
+    _put(s, "E2", "=MAX(0,B2-C2-D2)"); _put(s, "E3", "=B3-C3-D3")
+    for c in "BCDE":
+        _put(s, f"{c}{t}", f"=SUM({c}2:{c}{t - 1})")
+    for c in "ABCDE":
+        s[f"{c}{t}"].font = BOLD
+    return {("Cost detail", f"K{m}"): draw.held, ("Sources", "D2"): draw.equity_this_draw, ("Sources", "D3"): draw.loan_this_draw, ("Sources", f"E{t}"): draw.sources_left, ("Draw summary", f"F{n}"): draw.revised_budget, ("Draw summary", f"H{n}"): draw.total,
             ("Draw summary", f"J{n}"): draw.balance_to_fund, ("Cost detail", f"F{m}"): draw.total}
 
 
 def findings_sheet(wb, findings):
+    if not findings:
+        return
     ws = _sheet(wb, "Open items", ["Level", "Rule", "What to fix"], [10, 28, 100])
-    for r, f in enumerate(findings or [{"level": "OK", "rule": "", "text": "No open items."}], 2):
+    for r, f in enumerate(findings, 2):
         for i, k in enumerate(("level", "rule", "text"), 1):
             _text(ws, r, i, f[k])
 
 
-def write_workbook(path: Path, app=None, draw=None, reserve=None) -> str:
+def about_sheet(wb, pairs):
+    ws = _sheet(wb, "About", ["", ""], [26, 70])
+    ws["A1"] = "About this file"
+    for r, (a, b) in enumerate(((a, b) for a, b in pairs if b), 2):
+        _text(ws, r, 1, a); _text(ws, r, 2, b)
+
+
+def write_workbook(path: Path, app=None, draw=None, reserve=None, findings=(), about=()) -> str:
     wb = Workbook(); wb.remove(wb.active)
-    expected = {}
+    expected, wb.label = {}, ", ".join(str(b) for a, b in about if b and a in ("Project", "Request")).replace("&", "&&")[:200]
+    about_sheet(wb, about)
     if draw:
         expected.update(draw_sheets(wb, draw))
     if reserve:
         expected.update(reserve_sheets(wb, reserve))
     if app:
         expected.update(pay_app_sheets(wb, app))
-    findings_sheet(wb, [f for part in (draw, reserve, app) if part for f in part.findings])
+    findings_sheet(wb, findings)
     wb.save(path)
     return recalc_check(path, expected)
 
 
-def recalc_check(path: Path, expected: dict) -> str:
-    """Recalculate in LibreOffice and compare with the engine to the cent."""
-    office = shutil.which("soffice") or shutil.which("libreoffice")
+def office_app():
+    return shutil.which("soffice") or shutil.which("libreoffice") or next((p for p in ("/Applications/LibreOffice.app/Contents/MacOS/soffice", r"C:\Program Files\LibreOffice\program\soffice.exe") if os.path.exists(p)), None)
+
+
+def recalculated(path: Path):
+    """The same workbook with every formula worked out by LibreOffice. None when it is not installed."""
+    office = office_app()
     if not office:
-        return "NOT CHECKED: LibreOffice is not installed, so the Excel formulas were not recalculated."
+        return None
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run([office, f"-env:UserInstallation={Path(tmp, 'profile').as_uri()}", "--headless", "--convert-to", "xlsx",
-                        "--outdir", tmp, str(path)], check=True, capture_output=True, timeout=120)
-        wb = load_workbook(Path(tmp, path.name), data_only=True)
+        try:
+            subprocess.run([office, f"-env:UserInstallation={Path(tmp, 'profile').as_uri()}", "--headless", "--convert-to", "xlsx",
+                            "--outdir", tmp, str(path)], check=True, capture_output=True, timeout=120)
+        except subprocess.SubprocessError as e:
+            raise OSError(f"LibreOffice did not finish ({type(e).__name__})") from e
+        return load_workbook(Path(tmp, Path(path).with_suffix(".xlsx").name), data_only=True)
+
+
+def store_values(path: Path, wb):
+    """Write the results beside the formulas, so that a phone or a mail preview shows the totals and not blanks."""
+    side = Path(path).with_name("values_" + Path(path).name)
+    with zipfile.ZipFile(path) as old:
+        rels = dict(re.findall(r'Target="/?(?:xl/)?(worksheets/[^"]+)"[^>]*?Id="([^"]+)"', old.read("xl/_rels/workbook.xml.rels").decode()))
+        rels.update({t: i for i, t in re.findall(r'Id="([^"]+)"[^>]*?Target="/?(?:xl/)?(worksheets/[^"]+)"', old.read("xl/_rels/workbook.xml.rels").decode())})
+        ids = {}
+        for tag in re.findall(r"<sheet [^>]+>", old.read("xl/workbook.xml").decode()):
+            ids[re.search(r'r:id="([^"]+)"', tag)[1]] = len(ids)
+        with zipfile.ZipFile(side, "w", zipfile.ZIP_DEFLATED) as new:
+            for item in old.infolist():
+                data = old.read(item.filename)
+                part = item.filename.removeprefix("xl/")
+                if part in rels and rels[part] in ids:
+                    ws = wb.worksheets[ids[rels[part]]]
+
+                    def put(m):
+                        v = ws[m[1]].value
+                        return f'<c r="{m[1]}"{m[2]}>{m[3]}<v>{v!r}</v></c>' if isinstance(v, (int, float)) and not isinstance(v, bool) else m[0]
+                    data = re.sub(r'<c r="([A-Z]+\d+)"([^>]*)>(<f>[^<]*</f>)<v\s*(?:/>|></v>)</c>', put, data.decode("utf-8")).encode("utf-8")
+                new.writestr(item, data)
+    side.replace(path)
+
+
+def no_errors(wb):
     for ws in wb:
         for row in ws.iter_rows():
             for c in row:
-                if isinstance(c.value, str) and c.value.startswith("#") and c.value.rstrip("!?/0AN").isupper():
+                if c.data_type == "e" or isinstance(c.value, str) and re.fullmatch(r"#(REF!|VALUE!|DIV/0!|NAME\?|N/A|NUM!|NULL!)", c.value):
                     raise DrawError(f"Excel error {c.value} at {ws.title}!{c.coordinate}")
+
+
+def recalc_check(path: Path, expected: dict) -> str:
+    """Recalculate in LibreOffice and compare with the engine to the cent."""
+    try:
+        wb = recalculated(path)
+    except OSError:
+        return "NOT CHECKED: LibreOffice could not work out the Excel formulas. Open the Excel file, look at the totals, and save it before you send it."
+    if wb is None:
+        return "NOT CHECKED: LibreOffice is not installed, so the Excel formulas were not recalculated. Open the Excel file once and save it before you send it. Until then, a phone or a mail preview can show the totals as blanks."
+    no_errors(wb)
     for (sheet, ref), want in expected.items():
         got = wb[sheet][ref].value
         if not isinstance(got, (int, float)) or round(got * 100) != want:
             raise DrawError(f"Excel shows {got} at {sheet}!{ref}. The engine says {money(want)}.")
+    store_values(path, wb)
     return f"CHECKED: {len(expected)} Excel totals match the engine to the cent."
 
 
@@ -200,9 +275,9 @@ def table(headers, rows, widths, right=(), total=False):
     return t
 
 
-def signature(who, extra=()):
+def signature(who, extra=(), wide=3.8):
     rows = [["Company", who or ""], ["Signed by", ""], ["Name and title", ""], ["Date", ""], *[[e, ""] for e in extra]]
-    t = Table([[P(a), P(b)] for a, b in rows], colWidths=[1.4 * inch, 3.8 * inch], rowHeights=[21] * len(rows), hAlign="LEFT")
+    t = Table([[P(a), P(b)] for a, b in rows], colWidths=[1.4 * inch, wide * inch], rowHeights=[21] * len(rows), hAlign="LEFT")
     t.setStyle(TableStyle([("LINEBELOW", (1, 0), (1, -1), 0.6, INK), ("VALIGN", (0, 0), (-1, -1), "BOTTOM")]))
     return t
 
@@ -222,10 +297,22 @@ def render(path: Path, story, label, draft, wide=False):
 
 
 def facts(pairs):
-    return table(None, [[a, b or "NOT GIVEN"] for a, b in pairs], [1.8, 5.2])
+    must = ("Borrower", "Owner", "Contractor", "Lender", "Lender or servicer", "Project", "Property")
+    return table(None, [[a, b or "NOT GIVEN"] for a, b in pairs if b or a in must], [1.8, 5.2])
 
 
-def pay_app_pdf(path, project, app, draft, notices=()):
+def back_pages(checklist, findings, excluded, draft=True):
+    """What is in the package, what was left out, and what is open."""
+    story = [PageBreak(), P("Package Checklist", H1)]
+    story.append(table(["Item", "Status", "Note"], checklist, [3.2, 1.6, 5.1]) if checklist else P("The project file lists no other papers.", BODY))
+    if excluded:
+        story += [P("Left out of this request", H2), table(["File", "Vendor", "Invoice", "Amount", "Why"], excluded, [2.2, 2.0, 1.1, 1.0, 3.6], right=(3,))]
+    if findings:
+        story += [P("Open items" if draft else "Notes", H2), table(["Level", "What to fix"] if draft else ["No.", "Note"], [[f["level"] if draft else i, f["text"]] for i, f in enumerate(findings, 1)], [0.8, 9.1])]
+    return story
+
+
+def pay_app_pdf(path, project, app, draft, notices=(), extra=None):
     m = money
     label = f"Application for payment {app.number}, {project.get('name', '')}"
     lines = [("1", "Original contract", app.original_contract), ("2", "Approved change orders", app.change_orders),
@@ -239,20 +326,33 @@ def pay_app_pdf(path, project, app, draft, notices=()):
                     ("Contractor", c.get("name")), ("Architect", project.get("architect")), ("Contract date", c.get("contract_date")),
                     ("Application number", str(app.number)), ("Work through", app.period_to)]), Spacer(1, 10),
              table(["Line", "", "Amount"], [[a, b, m(v)] for a, b, v in lines], [0.5, 4.7, 1.8], right=(2,))]
+    waiting = [c for c in app.other_changes if c["status"] == "pending"]
+    if waiting:
+        notices = [*notices, "Change orders that are waiting for approval. They are not in the figures above: " + "; ".join(f"{c.get('number')}, {c.get('description') or 'no description'}, {m(cents(c.get('amount') or 0))}" for c in waiting) + "."]
+    ok = app.rate_change
+    if all(ok.get(k) for k in ("approved_by", "date", "reason")):
+        notices = [*notices, f"Change in retainage, approved by {ok['approved_by']} on {ok['date']}: {ok['reason']}."]
     for n in notices:
         story += [Spacer(1, 6), P(n, BODY)]
-    story += [KeepTogether([P("Contractor statement", H2), P(PAY_CERT, BODY), signature(c.get("name"), ("Notary, if the contract requires it",))]),
-              KeepTogether([P("Architect or owner review", H2), P("Amount approved: $ ____________________   If this differs from line 8, attach the reason.", BODY),
-                            signature(project.get("architect"))]), PageBreak(), P("Continuation Sheet", H1)]
+    left = [P("Contractor statement", H2), P(PAY_CERT, BODY), signature(c.get("name"), ("Notary, if the contract requires it",), 3.4)]
+    right = [P("Architect or owner review", H2), P("Amount approved: $ ____________________ If this differs from line 8, attach the reason.", BODY), signature(project.get("architect"), wide=3.4)]
+    both = Table([[left, right]], colWidths=[5 * inch, 5 * inch], hAlign="LEFT")
+    both.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    story += [both, PageBreak(), P("Continuation Sheet", H1)]
     rows = [[x.id, x.description, m(x.scheduled), m(x.previous), m(x.this_period), m(x.stored), m(x.completed), f"{x.percent}%", m(x.balance), m(x.retainage)] for x in app.lines]
     tot = lambda k: m(sum(getattr(x, k) for x in app.lines))
     rows.append(["", "Total", tot("scheduled"), tot("previous"), tot("this_period"), tot("stored"), tot("completed"), "", tot("balance"), tot("retainage")])
     story.append(table(["Item", "Description", "Scheduled value", "Earlier work", "This period", "Stored now", "Completed and stored", "%", "Balance", "Retainage"],
                        rows, [0.5, 2.1, 1.05, 1.0, 1.0, 0.9, 1.05, 0.6, 1.0, 0.8], right=range(2, 10), total=True))
+    signed = [c for c in app.other_changes if c["status"] == "approved"]
+    if signed:
+        story += [P("Approved change orders", H2), table(["No.", "Description", "Amount", "Approved by", "Date"], [[c.get("number"), c.get("description"), m(cents(c["amount"])), c.get("approved_by") or "NOT GIVEN", c.get("date") or "NOT GIVEN"] for c in signed], [0.6, 4.2, 1.3, 2.8, 1.0], right=(2,))]
+    if extra:
+        story += back_pages(**extra, draft=draft)
     render(path, story, label, draft, wide=True)
 
 
-def draw_pdf(path, project, draw, draft, checklist, findings):
+def draw_pdf(path, project, draw, draft, checklist, findings, excluded=()):
     m = money
     label = f"Draw request {draw.number}, {project.get('name', '')}"
     story = [P(f"Draw Request {draw.number}", H1),
@@ -261,24 +361,28 @@ def draw_pdf(path, project, draw, draft, checklist, findings):
                     ("Costs are", {"invoiced": "Invoiced, not yet paid", "paid": "Paid by the borrower", "cleared": "Paid and cleared"}[draw.basis])]),
              P("Amount requested", H2),
              table(["Source", "Total", "Earlier", "This draw", "Left"],
-                   [["Borrower equity", m(draw.equity), m(draw.equity_previous), m(draw.equity_this_draw), m(draw.equity - draw.equity_previous - draw.equity_this_draw)],
+                   [["Borrower equity", m(draw.equity), m(draw.equity_previous - draw.above_equity), m(draw.equity_this_draw), m(draw.equity_left)],
                     ["Loan", m(draw.loan), m(draw.loan_previous), m(draw.loan_this_draw), m(draw.loan - draw.loan_previous - draw.loan_this_draw)],
-                    ["Total", m(draw.equity + draw.loan), m(draw.equity_previous + draw.loan_previous), m(draw.total), m(draw.sources_left)]],
+                    *([["Borrower, past its equity", m(draw.above_equity), m(draw.above_equity), m(0), m(0)]] if draw.above_equity else []),
+                    ["Total", m(draw.equity + draw.loan + draw.above_equity), m(draw.equity_previous + draw.loan_previous), m(draw.requested), m(draw.sources_left)]],
                    [2.6, 1.4, 1.4, 1.4, 1.4], right=range(1, 5), total=True),
+             *([P(f"The lender paid {m(draw.short)} less than the last draw asked for. " + (f"The loan figure for this draw includes that amount again, for {draw.carry_vendor}. The cost itself is in the last draw." if draw.carried else "The borrower paid that part. The loan figures above count only what the lender paid."), BODY)] if draw.short else []),
              P("Is the loan in balance?", H2),
              P(f"Funds left after this draw: {m(draw.sources_left)}. Budget left to fund: {m(draw.balance_to_fund)}.", BODY),
-             KeepTogether([P("Borrower statement", H2), P(DRAW_CERT, BODY), signature(project.get("borrower"))]), PageBreak(), P("Budget Summary", H1)]
+             KeepTogether([P("Borrower statement", H2), P(DRAW_CERT + (" Budget changes that are not approved are listed under the budget and are not counted." if draw.uncounted else ""), BODY), signature(project.get("borrower"))]), PageBreak(), P("Budget Summary", H1)]
     rows = [[b.code, b.description, m(b.original), m(b.changes), m(b.revised), m(b.previous), m(b.this_draw), m(b.drawn), m(b.balance)] for b in draw.budget]
     tot = lambda k: m(sum(getattr(b, k) for b in draw.budget))
     rows.append(["", "Total", *[tot(k) for k in ("original", "changes", "revised", "previous", "this_draw", "drawn", "balance")]])
     story += [table(["Code", "Budget line", "Original", "Changes", "Revised", "Earlier draws", "This draw", "Drawn to date", "Balance to fund"], rows,
-                    [0.6, 2.2, 1.05, 0.95, 1.05, 1.05, 1.05, 1.05, 1.0], right=range(2, 9), total=True), PageBreak(), P("Cost Detail", H1)]
-    rows = [[i, c["vendor"], c.get("invoice"), c.get("invoice_date"), c["code"], m(c["cents"]), (c.get("payment") or {}).get("ref"), (c.get("payment") or {}).get("cleared") or ""]
-            for i, c in enumerate(draw.costs, 1)] + [["", "Total", "", "", "", m(draw.total), "", ""]]
-    story += [table(["No.", "Vendor", "Invoice", "Date", "Code", "Amount", "Payment ref", "Cleared"], rows, [0.4, 3.1, 1.3, 0.9, 0.7, 1.2, 1.3, 1.0], right=(5,), total=True),
-              *([PageBreak(), P("Package Checklist", H1), table(["Item", "Status", "Note"], checklist, [3.2, 1.3, 5.4])] if checklist else [])]
-    if findings:
-        story += [P("Open items", H2), table(["Level", "What to fix"], [[f["level"], f["text"]] for f in findings], [0.8, 9.1])]
+                    [0.6, 2.2, 1.05, 0.95, 1.05, 1.05, 1.05, 1.05, 1.0], right=range(2, 9), total=True),
+              *([P("Not counted in this budget", H2), P("These changes have no approver or date. The figures above do not include them.", BODY), *[P("- " + x, BODY) for x in draw.uncounted]] if draw.uncounted else []),
+              *([P("Approved budget changes", H2), table(["From", "To", "Amount", "Approved by", "Date", "Reason"], [[x["from"], x["to"], m(x["cents"]), x["by"], x["date"], x["why"]] for x in draw.changes], [0.9, 0.6, 1.1, 2.9, 0.9, 3.5], right=(2,))] if draw.changes else []),
+              PageBreak(), P("Cost Detail", H1)]
+    hold = draw.held > 0
+    rows = [[i, c["vendor"], c.get("invoice"), c.get("invoice_date"), c["code"], m(c["cents"]), (c.get("payment") or {}).get("ref"), (c.get("payment") or {}).get("date"), (c.get("payment") or {}).get("cleared"), *([m(c["cents"] + c["held"]), m(c["held"])] if hold else [])]
+            for i, c in enumerate(draw.costs, 1)] + [["", "Total", "", "", "", m(draw.total), "", "", "", *([m(draw.total + draw.held), m(draw.held)] if hold else [])]]
+    story += [table(["No.", "Vendor", "Invoice", "Date", "Code", "Amount", "Payment ref", "Paid on", "Cleared", *(["Invoice total", "Retainage held"] if hold else [])], rows, [0.4, 2.0, 1.0, 0.8, 0.5, 1.1, 1.0, 0.8, 0.8, 0.9, 0.7] if hold else [0.4, 2.8, 1.2, 0.9, 0.6, 1.2, 1.2, 0.85, 0.85], right=(5, 9, 10), total=True),
+              *back_pages(checklist, findings, excluded, draft)]
     render(path, story, label, draft, wide=True)
 
 
@@ -290,7 +394,8 @@ def waiver_pdf(path: Path, w: dict):
     for text in w["paragraphs"]:
         title = title and len(text) < 90 and ":" not in text
         notice = text.startswith(("NOTICE", "Notice", "This document waives rights unconditionally", "DO NOT SIGN", "Note to lien"))
-        story.append(P(text, bold if title or notice else form))
+        heading = text.isupper() and len(text) < 90 and "_" not in text
+        story.append(P(text, bold if title or notice or heading else form))
     def foot(c, doc):
         c.setFont("Helvetica", 7)
         c.drawString(0.8 * inch, 0.4 * inch, f"For signature by {w['vendor']}. " + (f"Form text: {w['cite']}." if w["cite"] else "General form. Not a state form."))
@@ -299,7 +404,7 @@ def waiver_pdf(path: Path, w: dict):
 
 
 def reserve_sheets(wb, d):
-    ws = _sheet(wb, "Request", ["Line", "Item", "Work or goods", "Unit or building", "Quantity", "Unit price", "Labor", "Tax", "Amount", "Vendor", "Invoice", "Invoice date", "Finished", "Payment ref", "File"],
+    ws = _sheet(wb, "Request", ["Line", "Item", "Work or goods", "Unit or building", "Quantity", "Unit price", "Labor", "Tax and freight", "Amount", "Vendor", "Invoice", "Invoice date", "Finished", "Payment ref", "File"],
                 [6, 8, 34, 18, 10, 13, 13, 11, 15, 28, 14, 12, 12, 14, 26])
     for r, x in enumerate(d.lines, 2):
         ws[f"A{r}"] = r - 1
@@ -307,9 +412,11 @@ def reserve_sheets(wb, d):
                      (13, x.get("completed")), (14, (x.get("payment") or {}).get("ref")), (15, x.get("file"))):
             _text(ws, r, i, v)
         _put(ws, f"E{r}", float(x.get("quantity", 1)), "#,##0.##")
-        for c, k in zip("FGH", ("unit_price", "labor", "tax")):
+        for c, k in zip("FG", ("unit_price", "labor")):
             _put(ws, f"{c}{r}", cents(x.get(k, 0)) / 100)
-        _put(ws, f"I{r}", f"=ROUND(E{r}*F{r},2)+G{r}+H{r}")
+        _put(ws, f"H{r}", (cents(x.get("tax", 0)) + cents(x.get("freight", 0))) / 100)
+        # When the parts do not make the amount, show the amount asked for. The open items say what is wrong.
+        _put(ws, f"I{r}", f"=ROUND(E{r}*F{r},2)+G{r}+H{r}" if x["worked"] == x["cents"] else x["cents"] / 100)
     n = len(d.lines) + 2
     ws[f"C{n}"] = "Total"; _put(ws, f"I{n}", f"=SUM(I2:I{n - 1})"); ws[f"C{n}"].font = ws[f"I{n}"].font = BOLD
     a = _sheet(wb, "Reserve account", ["", "Account", "Amount"], [4, 44, 18])
@@ -321,7 +428,14 @@ def reserve_sheets(wb, d):
         _text(b, r, 1, code); _text(b, r, 2, i["description"])
         _put(b, f"C{r}", i["budget"] / 100); _put(b, f"D{r}", i["previous"] / 100)
         _put(b, f"E{r}", f"=SUMIF(Request!$B$2:$B${n - 1},A{r},Request!$I$2:$I${n - 1})"); _put(b, f"F{r}", f"=C{r}-D{r}-E{r}")
-    return {("Request", f"I{n}"): d.total, ("Reserve account", "C6"): d.available, ("Reserve account", "C8"): d.closing}
+    k = len(d.items) + 2
+    b[f"B{k}"] = "Not on the list"; _put(b, f"D{k}", d.off_list_before / 100); _put(b, f"E{k}", f"=Request!I{n}-SUM(E2:E{k - 1})")
+    b[f"B{k + 1}"] = "Total"
+    for c in "CDEF":
+        _put(b, f"{c}{k + 1}", f"=SUM({c}2:{c}{k})")
+    for c in "BCDEF":
+        b[f"{c}{k + 1}"].font = BOLD
+    return {("Item schedule", f"E{k}"): d.off_list, ("Item schedule", f"E{k + 1}"): d.total, ("Item schedule", f"D{k + 1}"): d.previous, ("Request", f"I{n}"): d.total, ("Reserve account", "C6"): d.available, ("Reserve account", "C8"): d.closing}
 
 
 RESERVE_CERT = {
@@ -331,7 +445,7 @@ RESERVE_CERT = {
     "other": "The borrower states that the items listed are finished, are paid for unless noted, and are allowed under the loan documents."}
 
 
-def reserve_pdf(path, project, d, draft, checklist, findings):
+def reserve_pdf(path, project, d, draft, checklist, findings, excluded=()):
     m, name = money, {"replacement_reserve": "Replacement Reserve Request", "repair_escrow": "Repair Escrow Request"}[d.kind]
     label = f"{name} {d.number}, {project.get('name', '')}"
     story = [P(f"{name} {d.number}", H1),
@@ -340,19 +454,41 @@ def reserve_pdf(path, project, d, draft, checklist, findings):
              P("Account", H2), table(None, [["Opening balance", m(d.opening)], ["Deposits", m(d.deposits)], ["Interest", m(d.interest)], ["Earlier requests", m(-d.previous)], ["Available", m(d.available)],
                                             ["THIS REQUEST", m(-d.total)], ["Balance after this request", m(d.closing)]], [4, 1.8], right=(1,), total=True),
              KeepTogether([P("Borrower statement", H2), P(RESERVE_CERT[d.program], BODY), signature(project.get("borrower"))]), PageBreak(), P("Work and Goods", H1)]
-    rows = [[i, x["code"], x["description"], x.get("location"), str(x.get("quantity", 1)), m(cents(x.get("unit_price", 0))), m(cents(x.get("labor", 0))), m(x["cents"]), x.get("vendor"), x.get("invoice"), x.get("completed") or "Not yet"]
-            for i, x in enumerate(d.lines, 1)] + [["", "", "Total", "", "", "", "", m(d.total), "", "", ""]]
-    story += [table(["No.", "Item", "Work or goods", "Unit or building", "Qty", "Unit price", "Labor", "Amount", "Vendor", "Invoice", "Finished"], rows,
-                    [0.35, 0.5, 2.1, 1.1, 0.45, 0.85, 0.85, 0.95, 1.35, 0.8, 0.7], right=(4, 5, 6, 7), total=True)]
+    rows = [[i, x["code"], x["description"], x.get("location"), str(x.get("quantity", 1)), m(cents(x.get("unit_price", 0))), m(cents(x.get("labor") or 0)), m(cents(x.get("tax") or 0) + cents(x.get("freight") or 0)), m(x["cents"]), x.get("vendor"), x.get("invoice"), x.get("completed") or "Not yet"]
+            for i, x in enumerate(d.lines, 1)] + [["", "", "Total", "", "", "", "", "", m(d.total), "", "", ""]]
+    story += [table(["No.", "Item", "Work or goods", "Unit or building", "Qty", "Unit price", "Labor", "Tax and freight", "Amount", "Vendor", "Invoice", "Finished"], rows,
+                    [0.35, 0.5, 1.85, 1.0, 0.4, 0.85, 0.8, 0.7, 0.9, 1.25, 0.7, 0.7], right=(4, 5, 6, 7, 8), total=True)]
+    paid = [[i, x.get("vendor"), x.get("invoice"), x.get("invoice_date"), m(x["cents"]), (x.get("payment") or {}).get("ref"), (x.get("payment") or {}).get("date")] if not x.get("advance")
+            else [i, x.get("vendor"), "Advance, not billed yet", "", m(x["cents"]), "Not paid", ""] for i, x in enumerate(d.lines, 1)]
+    story += [P("Invoices and payment", H2), table(["No.", "Vendor", "Invoice", "Invoice date", "Amount", "Payment ref", "Paid on"], paid, [0.4, 3.2, 1.6, 1.1, 1.2, 1.5, 1.0], right=(4,))]
     why = [[x["description"], x["why"]] for x in d.lines if x.get("why")]
     if why:
         story += [P("Why items not on the list should be paid", H2), table(["Item", "Reason"], why, [3, 6.9])]
+    energy = [[str(n), x["description"], "Yes" if x["energy_efficient"] else "No", x.get("energy_reason") or ("" if x["energy_efficient"] else "REASON NEEDED")] for n, x in enumerate(d.lines, 1) if x.get("energy_efficient") is not None]
+    if project.get("narrative"):
+        story += [P("Narrative", H2), P(project["narrative"], BODY)]
+    if d.program == "hud" and energy:
+        story += [P("Energy efficient products", H2), table(["No.", "Item", "Efficient", "Reason if not"], energy, [0.4, 3.6, 0.8, 5.1])]
     rows = [[c, i["description"], m(i["budget"]), m(i["previous"]), m(i["this"]), m(i["budget"] - i["previous"] - i["this"])] for c, i in d.items.items()]
-    story += [P("Item schedule", H2), table(["Item", "Description", "Budget", "Earlier", "This request", "Left"], rows, [0.6, 3.6, 1.4, 1.4, 1.4, 1.4], right=range(2, 6)),
-              *([PageBreak(), P("Package Checklist", H1), table(["Item", "Status", "Note"], checklist, [3.2, 1.3, 5.4])] if checklist else [])]
-    if findings:
-        story += [P("Open items", H2), table(["Level", "What to fix"], [[f["level"], f["text"]] for f in findings], [0.8, 9.1])]
+    rows.append(["", "Not on the list", "", m(d.off_list_before), m(d.off_list), ""])
+    add = lambda k: sum(i[k] for i in d.items.values())
+    rows.append(["", "Total", m(add("budget")), m(d.previous), m(d.total), m(add("budget") - add("previous") - add("this"))])
+    story += [P("Item schedule", H2), table(["Item", "Description", "Budget", "Earlier", "This request", "Left"], rows, [0.6, 3.6, 1.4, 1.4, 1.4, 1.4], right=range(2, 6), total=True),
+              *back_pages(checklist, findings, excluded, draft)]
     render(path, story, label, draft, wide=True)
+
+
+def stamp(path: Path, text="DRAFT. OPEN ITEMS REMAIN. DO NOT SIGN OR SEND."):
+    """Print a red line at the top and across every page of a form."""
+    w = PdfWriter(clone_from=str(path))
+    for page in w.pages:
+        width, height = float(page.mediabox.width), float(page.mediabox.height)
+        buf = io.BytesIO()
+        c = canvas.Canvas(buf, pagesize=(width, height)); c.setFillColor(colors.HexColor("#a32020"))
+        c.setFont("Helvetica-Bold", 9); c.drawRightString(width - 0.5 * inch, height - 0.3 * inch, text)
+        c.setFillAlpha(0.14); c.translate(width / 2, height / 2); c.rotate(50); c.setFont("Helvetica-Bold", 120); c.drawCentredString(0, -40, "DRAFT"); c.save()
+        page.merge_page(PdfReader(buf).pages[0])
+    w.write(str(path))
 
 
 def flatten(src: Path, out: Path) -> Path:

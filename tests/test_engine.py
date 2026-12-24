@@ -10,7 +10,7 @@ A1 = {"number": 1, "period_to": "2026-01-31", "original_contract": "100000.00", 
 # By hand: G = 34,000.05. Retainage = 2,000 + 200 + 1,000.01 (1000.005 rounds up) = 3,200.01. Due = 30,800.04.
 A2 = {"number": 2, "period_to": "2026-02-28", "original_contract": "100000.00", "previous_certificates": "30800.04",
       "retainage": {"work": 10, "stored": 5},
-      "change_orders": [{"number": 1, "amount": "5000", "status": "approved"},
+      "change_orders": [{"number": 1, "amount": "5000", "status": "approved", "approved_by": "Owner", "date": "2026-02-01"},
                         {"number": 2, "amount": "9999", "status": "pending"}], "lines": [
       {"id": "1", "scheduled": "60000", "previous": "20000", "this_period": "14000", "stored": 0},
       {"id": "2", "scheduled": "40000", "previous": "10000.05", "this_period": "5000", "stored": 0},

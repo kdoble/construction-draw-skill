@@ -9,6 +9,9 @@ from pathlib import Path
 
 from engine import DrawError, money
 
+# Goes beside the waivers, never on them: several states set the exact words of the form.
+DISCLAIMER = "Have your own attorney review every lien waiver before anyone signs it or relies on it. This tool does not give legal advice. Lien laws differ by state and can change."
+
 FORMS = Path(__file__).parents[1] / "waivers" / "forms"
 STATUTORY = {"AZ", "CA", "FL", "GA", "MA", "MI", "MS", "MO", "NV", "TX", "UT", "WY"}
 BY_HAND = {"sign_name", "sign_date", "sign_title", "sign_day", "sign_month_year", "sign_year", "print_name", "witness", "witness_address",
@@ -25,6 +28,28 @@ GENERIC = {
  "unconditional_final": "The claimant has received its final payment of ${amount}.\nThe claimant gives up all lien and payment claims on this property, except disputed claims of ${disputed}."}
 KEEP = ("This is an express limit on the waiver. It does not cover retainage, unpaid change orders, disputed amounts, or work supplied after the date above. "
         "It does not cover any other project.")
+
+# On the states' web pages, a caption printed under a blank lands in the wrong place in the text. This puts each
+# caption back beside its blank. The words stay the same: tests/test_waivers.py proves it.
+LAYOUT = {
+ "AZ": [("${amount} payable to {claimant} (amount of check) (payee", "${amount} (amount of check) payable to {claimant} (payee"),
+        ("{through} only and does not cover any retention, (date) pending", "{through} (date) only and does not cover any retention, pending"),
+        ("{owner} located at {location} (owner) (job description)", "{owner} (owner) located at {location} (job description)")],
+ "CA": [(" Signature\nClaimant's Signature", "\nSignature\nClaimant's Signature")],
+ "MI": [("{customer} to (other contracting party) provide", "{customer} (other contracting party) to provide"), ("{through}. (date)", "{through} (date)."),
+        ("does does not cover", "does / does not cover"), ("{sign_date}\nAddress: {address} (date)", "{sign_date} (date)\nAddress: {address}")]}
+
+# RSMo 429.016 sets no signature lines, but says what must stand beside the signature.
+# The Massachusetts text ends at the date and also needs a place to sign.
+SIGN_BLOCK = {"MA": "\nFirm: {claimant}\nSignature: {sign_name}\nName and title: {sign_title}",
+              "MO": "\nClaimant: {claimant}\nSignature: {sign_name} Date signed: {sign_date}\nPrinted name: {print_name}\nTitle or position: {sign_title}\nAddress: {address}\nTelephone: {phone}"}
+
+
+def form_text(form: str) -> str:
+    text = (FORMS / f"{form}.txt").read_text(encoding="utf-8").strip()
+    for old, new in LAYOUT.get(form[:2], []):
+        text = text.replace(old, new)
+    return text + SIGN_BLOCK.get(form[:2], "")
 
 
 def select(state: str, kind: str, scope: str, project: dict) -> tuple[str | None, list[str]]:
@@ -44,7 +69,7 @@ def select(state: str, kind: str, scope: str, project: dict) -> tuple[str | None
     if state == "MI":
         return f"MI_{'partial' if scope == 'progress' else 'full'}_{kind}", ["Michigan: circle 'does' or 'does not' by hand."] if scope == "progress" else []
     if state == "FL":
-        return f"FL_{scope}", [HOLD] if kind == "conditional" else []
+        return f"FL_{scope}", ["Florida's form does not say conditional or unconditional."] + ([HOLD] if kind == "conditional" else [])
     if state == "UT":
         return ("UT_conditional_progress" if scope == "progress" else "UT_final"), ["Utah has no unconditional form. This one takes effect when the check clears."] if kind == "unconditional" else []
     if state in ("GA", "MS"):
@@ -60,6 +85,36 @@ def select(state: str, kind: str, scope: str, project: dict) -> tuple[str | None
     return None, [f"{state}: no required form was found for this waiver type. This is a general form. Have counsel approve it once for the project."]
 
 
+def general(kind: str, scope: str) -> list[str]:
+    return [f"{kind.title()} Lien Waiver, {scope.title()} Payment", "Claimant: {claimant}", "Customer: {customer}", "Owner: {owner}",
+            "Project: {project}", "Property: {property}", *GENERIC[f"{kind}_{scope}"].split("\n"), *([KEEP] if scope == "progress" else []),
+            "Do not sign a form with blanks. Do not sign an unconditional form before the money clears.",
+            "Company: {claimant}", "Signature: {sign_name}", "Name and title: {sign_title}", "Date signed: {sign_date}"]
+
+
+def grams(text: str) -> set:
+    """Each run of four words. A filled blank cuts the run, so only the form's own words count."""
+    out = set()
+    for part in re.split(r"\{\w+\}", text):
+        w = re.findall(r"[a-z0-9]+", part.lower())
+        out |= {tuple(w[i:i + 4]) for i in range(len(w) - 3)}
+    return out
+
+
+def reads_as(text: str, project: dict) -> set:
+    """Which forms these words are: (kind, scope) pairs. Empty when it is no form that the tool knows.
+    Some states print one form for two uses, so more than one pair can come back."""
+    paper, score = grams(text), {}
+    for kind in ("conditional", "unconditional"):
+        for scope in ("progress", "final"):
+            form, _ = select(project.get("property", {}).get("state"), kind, scope, project)
+            for words in filter(None, (form and form_text(form), "\n".join(general(kind, scope)))):
+                known = grams(words)
+                score[kind, scope] = max(score.get((kind, scope), 0), len(known & paper) / len(known))
+    best = max(score.values())
+    return {k for k, v in score.items() if v > best - 0.01} if best >= 0.6 else set()
+
+
 def fill(project: dict, vendor: dict, need: dict) -> dict:
     """need: kind, scope, cents, through. Returns title, paragraphs, blanks, notes, form."""
     prop = project.get("property", {})
@@ -72,13 +127,9 @@ def fill(project: dict, vendor: dict, need: dict) -> dict:
               "contractor": project.get("contractor", {}).get("name"), "lender": project.get("lender"), "app_no": need.get("app_no"),
               "period": f"through {need['through']}"}
     if form:
-        lines = (FORMS / f"{form}.txt").read_text(encoding="utf-8").strip().split("\n")
+        lines = form_text(form).split("\n")
     else:
-        kind = f"{need['kind']}_{need['scope']}"
-        lines = [f"{need['kind'].title()} Lien Waiver, {need['scope'].title()} Payment", "Claimant: {claimant}", "Customer: {customer}", "Owner: {owner}",
-                 "Project: {project}", "Property: {property}", *GENERIC[kind].split("\n"), *([KEEP] if need["scope"] == "progress" else []),
-                 "Do not sign a form with blanks. Do not sign an unconditional form before the money clears.",
-                 "Company: {claimant}", "Signature: {sign_name}", "Name and title: {sign_title}", "Date signed: {sign_date}"]
+        lines = general(need["kind"], need["scope"])
     blanks = set()
 
     def put(m):

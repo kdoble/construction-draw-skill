@@ -3,5 +3,6 @@ __pycache__/
 .DS_Store
 .proof/
 examples/**/out/
+examples/**/out_new/
 examples/**/out_previous/
 /projects/

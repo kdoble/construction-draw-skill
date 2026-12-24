@@ -1,0 +1,26 @@
+{
+  "number": 2,
+  "previous_paid": [
+    "Sample Builders Inc"
+  ],
+  "waivers": [
+    {
+      "vendor": "Sample Builders Inc",
+      "kind": "conditional",
+      "for": "current",
+      "amount": "177650.00",
+      "through": "2026-02-28",
+      "signed": true,
+      "file": "signed_current_Sample.pdf"
+    },
+    {
+      "vendor": "Sample Builders Inc",
+      "kind": "unconditional",
+      "for": "previous",
+      "amount": "161500.00",
+      "through": "2026-01-31",
+      "signed": true,
+      "file": "signed_previous_Sample.pdf"
+    }
+  ]
+}

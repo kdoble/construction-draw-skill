@@ -1,4 +1,30 @@
-# Retainage limits the tool tests
+# Retainage
+
+## The rate in the loan and the contract
+
+Put it in `project.json`: `"retainage_required": {"work": 5, "stored": 5, "clause": "Loan agreement 4.3"}`. Use 0 only when the papers say none. If the loan and the contract differ, use the higher rate and ask.
+
+| What the pay application shows | Result |
+|---|---|
+| No `retainage_required` in the project | STOP |
+| Any line below the required rate | STOP. It becomes REVIEW when `retainage_change` in `pay_app.json` names who approved it, the date and the reason |
+| Any line above the required rate | REVIEW |
+| Any line above the state limit below | STOP, unless `retainage_exception` gives a reason |
+
+## Costs with no pay application
+
+An invoice for construction work that is not on a pay application must hold retainage too. Write the dollars held in `retainage` on the cost, and the rest in `amount`. When the loan or contract holds nothing on that item, write `no_retainage_reason`.
+
+## The last application: release the retainage
+
+1. Ask the user who approved the release, the date and the reason. The lender approves it on a loan. The owner approves it on a contractor job. **Never write an approval that you did not see.**
+2. Set `retainage` to 0 for `work` and `stored` in `pay_app.json`. Write the approval in `retainage_change`. Do not change `retainage_required`.
+3. Set `final` to true for the contractor. The tool then writes the final waiver. It stops if any part of the contract is still not paid.
+4. With no approval, keep the retainage and leave `final` false. The release goes in a later application.
+
+Each line then shows as REVIEW with the approval beside it. That is correct.
+
+## State limits the tool tests
 
 | State | Limit | Law | Scope to confirm |
 |---|---|---|---|

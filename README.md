@@ -1,98 +1,129 @@
 # Construction Draw
 
-Give your AI a folder of invoices, a budget and the loan terms. Get back a complete draw request: pay application, budget summary, lien waivers, the lender's form, an Excel file and one PDF. It stops when something is missing or does not tie.
+Give your AI a folder of invoices, a budget and the loan terms. Get back a draw request that is ready to review: one PDF, an Excel file, the lien waivers, and the lender's own form filled in.
 
-It works for:
+Before you send it, the tool looks for the mistakes that get draws sent back. If something is missing or a number does not add up, it marks the package DRAFT and tells you what to do.
 
-- **Construction loans**: bank, bridge, private and HUD
-- **Replacement reserve and repair escrow requests**: Fannie Mae, Freddie Mac, HUD and others
-- **Contractors** who only need the pay application and waivers
+**Who it is for**
 
-It never signs, notarizes, sends or pays. You do.
+- **Owners** with a construction loan: bank, bridge, private or HUD
+- **Owners** who ask for replacement reserve or repair escrow money: Fannie Mae, Freddie Mac, HUD and others
+- **Contractors** who only need a pay application and waivers
 
-## Why
+**It never signs, notarizes, sends or pays. You do.**
 
-Draws get kicked back for small things: a total that missed a row, an invoice billed twice, a waiver with last month's amount, a form that changed. This tool looks for those before the lender does.
+**Lien waivers:** Have your own attorney review every lien waiver before anyone signs it or relies on it. This tool does not give legal advice. Lien laws differ by state and can change. No attorney has reviewed the waivers in this tool.
 
-## Install
+## Your first five minutes
 
-**Claude Code**
+You need Claude Code, or another AI tool that can run programs on your computer, and Python 3.10 or later ([free download](https://www.python.org/downloads/)).
+
+**1. Install.** In Claude Code, type these two lines:
 
 ```
 /plugin marketplace add kdoble/construction-draw-skill
 /plugin install construction-draw@construction-draw-skill
 ```
 
-**Other AI tools:** clone the repo and point the tool at `AGENTS.md`.
+In another AI tool, download this repo and tell the AI: "Read AGENTS.md and follow it."
 
-Then install the Python parts:
+**2. Put your papers in one folder.** Invoices, the budget, the loan terms, and the last draw if there was one.
 
-```
-pip install -r requirements.txt
-```
-
-LibreOffice is optional. With it, the tool recalculates the Excel file and compares each total to the cent.
-
-## Forms are checked for newer versions
-
-At install, and every 30 days, the AI runs `forms.py check`. It visits the official source of each form it holds: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If a source changed, or cannot be checked, any package that uses it is blocked until a person looks.
-
-## Use
-
-Put your files in a folder and say:
+**3. Say what you want.**
 
 > Build draw 3 from this folder.
 
 > Fill out the replacement reserve request for these invoices.
 
-## See it work
+> Make my pay application for November.
 
-The examples are made up. No real people, companies or properties.
+The first time, the AI sets up the tool and checks every form. Then it reads your papers and asks about anything it cannot find.
+
+**4. Read `READ_FIRST.txt`.** It gives the total, what is missing, who must sign, and which waivers to get. Then look at every page of the PDF.
+
+## What you get
+
+| File | What it is |
+|---|---|
+| `READ_FIRST.txt` | What is open, who signs, what was left out |
+| `draw_03_package.pdf` | The request, budget, pay application, invoices and proof, in one file |
+| `draw_03.xlsx` | The same numbers with live formulas |
+| `waivers_to_sign` | A lien waiver for each vendor that must still sign |
+| `lender_...` | The lender's own form with this draw's figures, if you gave one |
+
+## What it catches
+
+An invoice billed twice, also under another number. A total that missed a row. A waiver with the wrong amount, date or type. Retainage that is too low or above a state limit. Work billed past the contract. A change order that nobody approved. A loan with too little left to finish. A form that is out of date. If an invoice names another job site, the tool asks you to look.
+
+## The forms stay current
+
+At setup, and every 30 days, the tool compares its forms with the official pages: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If a source changed, or was not checked in 30 days, the tool blocks a package that uses it.
+
+Some sites do not let a program read them. Georgia and Mississippi are often like that. If you work there, the tool asks you to save the page from your browser. It then compares that page with its own copy. The page must be newly saved, and it counts for 30 days. If a form is gone from its official address, the tool blocks it until the new address is found. For those two states, the source is the code published by Justia.
+
+## Try it on made-up papers
+
+The examples are made up. No real people, companies or properties. Download this repo, then:
 
 ```
-python3 skills/construction-draw/scripts/forms.py check
+python3 skills/construction-draw/scripts/install.py
 python3 skills/construction-draw/scripts/draw.py check examples/broken-draw 2
 ```
 
 ```
-STOP   invoice-drawn-before: cost 4 (Example Design Studio) invoice d 101 for 6,500.00 was in draw 1.
+STOP   invoice-drawn-before: cost 4 (Example Design Studio) invoice d 101 had 6,500.00 in draw 1. This draw has 6,500.00. If it is a second part of the invoice, say so in repeat_reason.
 STOP   stated-total: The stated total is 184,150.00. The costs add to 191,500.00.
 STOP   waiver-missing: Sample Builders Inc, unconditional waiver, previous draw: missing. Amount 161,500.00.
 ...
-12 STOP, 1 REVIEW. Not ready to send.
+14 STOP, 8 REVIEW. Not ready to send.
+```
+
+To make a full package, use `build` on a clean one. The files go to `examples/construction-loan/draws/02/out`:
+
+```
+python3 skills/construction-draw/scripts/draw.py build examples/construction-loan 2
 ```
 
 | Example | Shows |
 |---|---|
-| `construction-loan` | Two draws, a pay application, a change order, waivers |
+| `construction-loan` | Two draws, a pay application, a change order, waivers and a bank's own Excel form |
+| `contractor-pay-app` | A contractor's application only |
 | `reserve-fannie-mae` | Two reserve requests, one item off the list |
 | `repair-escrow-freddie-mac` | Repairs, Georgia waiver |
 | `reserve-hud` | HUD-9250, one finished item and one advance with three bids |
 | `broken-draw` | Planted mistakes |
-| `lender-form` | A lender's Excel form and its map |
 | `start-from-scratch` | Only a rehab schedule, invoices and loan terms, with the correct answer in EXPECTED.md |
 
 ## Limits
 
-- **Not legal, accounting or lending advice.** Have a construction attorney approve your waiver practice in each state.
-- **Not an AIA document, and not affiliated with or endorsed by AIA, HUD, Fannie Mae or Freddie Mac.** If your lender requires the AIA form, buy it and enter the figures.
-- Twelve states have required waiver forms here. Others get a general form, marked as general.
-- Retainage limits are tested in ten states. They are not part of the version check.
-- HUD-9250 is filled for you. For other official forms, the AI picks the boxes, so check them.
-- The version check compares wording. It does not tell you what a change means.
-- The AI reads your invoices. It can misread one. Compare the cost list with the paper.
+- **Not legal, accounting or lending advice.**
+- **Not an AIA document, and not affiliated with or endorsed by AIA, HUD, Fannie Mae or Freddie Mac.** If your lender requires the AIA form, buy it from AIA and enter the figures.
+- **The AI reads your invoices, and it can misread one.** Compare the cost list with the papers.
+- **The tool compares papers with numbers only when a PDF has text.** It does not read scans or photos, and it tells you which papers it could not read.
+- **It cannot tell a real signature, a true photo or a forged invoice.** Look at each page.
+- **It finds accidents, not fraud.** A person who sets out to rebuild every record can fool it. It also believes what is typed in a reason or an approval.
+- It believes the loan terms that you enter for the first draw. After that, a change needs a lender approval on record.
+- If you start in the middle of a job, it can find an old invoice only when you list it.
+- Twelve states have required waiver forms here: AZ, CA, FL, GA, MA, MI, MO, MS, NV, TX, UT and WY. Other states get a general form, marked as general.
+- Retainage limits are tested in ten states, and Texas is shown for review. They come from one review in December 2026. The 30 day check does not cover them.
+- HUD-9250 is filled for you. On other official and lender forms, the AI picks the boxes, so check them.
+- The version check compares words. It does not tell you what a change means.
+- It does not track waivers from subcontractors.
 
 ## Your files
 
-Everything runs on your computer. The scripts use the network only for `forms.py`, which downloads public pages and sends nothing about your project. Your AI provider sees what you give the AI. Do not commit real projects to a public repo.
+The scripts run on your computer. They use the network only to install their parts and to download the public form pages. They send nothing about your project. Your AI provider sees what you give the AI. Do not put real projects in a public repo.
+
+LibreOffice is optional and free. With it, the tool works out the Excel file a second time and compares the totals to the cent.
 
 ## Tests
 
 ```
+pip install -r requirements.txt
 python3 tests/run_all.py
 ```
 
-Each rule is tested with a bad case that must fail.
+Each rule has a bad case that must trigger it. One test reads the code and fails if a rule has none.
 
 ## License
 

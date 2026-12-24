@@ -3,6 +3,8 @@
   "date": "2026-05-15",
   "deposits": "0",
   "interest": "112.40",
+  "lender_balance": "96362.40",
+  "lender_balance_file": "statement.pdf",
   "lines": [
     {
       "code": "P2",
@@ -14,12 +16,12 @@
       "amount": "22500.00",
       "vendor": "Sample Roofing Co",
       "invoice": "RF-90",
-      "invoice_date": "2026-05-01",
-      "completed": "2026-04-30",
+      "invoice_date": "2026-04-30",
+      "completed": "2026-05-01",
       "energy_efficient": true,
       "payment": {
         "ref": "CHK-RF-90",
-        "date": "2026-04-30",
+        "date": "2026-05-01",
         "file": "paid_RF-90.pdf"
       },
       "file": "RF-90.pdf",

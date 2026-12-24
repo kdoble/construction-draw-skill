@@ -6,14 +6,58 @@
  "total": 887400,
  "equity": 0,
  "loan": 0,
+ "deposits": 900000,
+ "interest": 31025,
  "costs": [
   {
    "vendor": "Example Appliance Supply",
    "invoice": "AP-310",
    "invoice_date": "2026-03-10",
    "code": "R1",
-   "cents": 887400
+   "cents": 887400,
+   "file_sha": "d4e569d009160bd05a2005fd497846f72392c6452e74ac54086762593da70102",
+   "location": "Units 101 to 112",
+   "description": "18 cu ft refrigerator"
   }
  ],
- "sha256": "a86cc63cd5c0af62515fe08178225ff1415147dfaf4d0f75886a1f95718d0d02"
+ "inputs": {
+  "draw.json": "19397e704642ae85f704cd1088027289d1cca3ce3966399ba7109bf2aea6f3d1",
+  "files/AP-310.pdf": "d4e569d009160bd05a2005fd497846f72392c6452e74ac54086762593da70102",
+  "files/paid_AP-310.pdf": "a435d5b0d59738d2fc0a6b04400b6bc929c9907e4864956b9f0e99a5cffb7e7e",
+  "files/photo_AP-310.png": "3235f32c2ccb5aade316198e1d6136bbdbaffa95a877633fbd67ee066f428c1d",
+  "files/statement.pdf": "61c4267c18911cfd44994fb3a637d30fa7783fb119a1fbdc154228e8fdafb840"
+ },
+ "terms": {
+  "required_documents": [],
+  "photos_required": false,
+  "state": "TX",
+  "contractor": "",
+  "lien rights": {
+   "exampleappliancesupply": true,
+   "sampleroofingco": true,
+   "placeholderheatingandair": true
+  },
+  "opening_balance": 21000000,
+  "minimum_balance": 5000000,
+  "lien_waivers": true,
+  "minimum_request": 500000,
+  "days_between_requests": 0,
+  "document_threshold": 2500000,
+  "program": "fannie",
+  "item R1": 6000000,
+  "item R2": 14000000,
+  "item R3": 9000000
+ },
+ "papers": {
+  "d4e569d009160bd05a2005fd497846f72392c6452e74ac54086762593da70102": "Invoice AP-310, Example Appliance Supply",
+  "text:0275e86e30123df509901c2f305adf024a730f7898262a3358cfc7a6cd2deecc": "Invoice AP-310, Example Appliance Supply",
+  "3235f32c2ccb5aade316198e1d6136bbdbaffa95a877633fbd67ee066f428c1d": "Photo, 18 cu ft refrigerator",
+  "a435d5b0d59738d2fc0a6b04400b6bc929c9907e4864956b9f0e99a5cffb7e7e": "Payment, Example Appliance Supply",
+  "text:17a6cd765779fe4b0b2e0402e9af69964801e95f9ac040588869142828d3c630": "Payment, Example Appliance Supply",
+  "61c4267c18911cfd44994fb3a637d30fa7783fb119a1fbdc154228e8fdafb840": "Reserve account statement",
+  "text:83933e4a46128658080802e8f05ee054ab523175da13114ca8e4cb6332957562": "Reserve account statement"
+ },
+ "finals": [],
+ "previous_sha256": null,
+ "sha256": "b8f015c841a7ad02d1844a80309808733110891d1fc31a20d952ccf6167334f8"
 }

@@ -3,6 +3,8 @@
   "date": "2026-06-30",
   "deposits": "18000.00",
   "interest": "640.10",
+  "lender_balance": "219766.10",
+  "lender_balance_file": "statement.pdf",
   "stated_total": "50125.00",
   "lines": [
     {
@@ -15,12 +17,12 @@
       "amount": "41300.00",
       "vendor": "Sample Roofing Co",
       "invoice": "RF-88",
-      "invoice_date": "2026-06-12",
-      "completed": "2026-06-10",
+      "invoice_date": "2026-06-10",
+      "completed": "2026-06-12",
       "energy_efficient": true,
       "payment": {
         "ref": "CHK-RF-88",
-        "date": "2026-06-10",
+        "date": "2026-06-12",
         "file": "paid_RF-88.pdf"
       },
       "file": "RF-88.pdf",
