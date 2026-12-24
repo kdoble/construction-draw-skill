@@ -171,7 +171,7 @@ def check(ids=None, get=fetch, today=None) -> dict:
         if result == "CANNOT TELL" and not gone_from_site(bad) and str(old.get("why")).startswith(MOVED[:40]):
             status[f["id"]] = {**old, "checked": today}  # a site that is down does not bring the form back
             continue
-        if result == "CANNOT TELL" and old.get("result") == "CHANGED":
+        if result == "CANNOT TELL" and not gone_from_site(bad) and old.get("result") == "CHANGED":
             # A site that is down does not undo a change that was seen.
             status[f["id"]] = {**old, "checked": today, "why": old["why"].split(" The site did not", 1)[0] + " The site did not give the form again on the last check."}
             continue

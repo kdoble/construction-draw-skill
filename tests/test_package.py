@@ -7,7 +7,7 @@ from pypdf import PdfReader, PdfWriter
 from helpers import FIX, ROOT, SCRIPTS, home
 from engine import DrawError
 from draw import Job
-import documents, template
+import documents, forms, template
 
 EX = ROOT / "examples"
 def text(p): return "\n".join(x.extract_text() for x in PdfReader(str(p)).pages)
@@ -216,8 +216,9 @@ class Packages(Case):
         self.sign(p, 2); self.draw("build", p, 2); self.draw("close", p, 2); w = p / "draws/02/after_payment"
         code, out = self.draw("paid", p, 2, "Sample Builders Inc"); self.assertEqual(code, 0, out); t = text(w / "Sample_Builders_Inc_unconditional.pdf"); self.assertIn("177,650.00", t); self.assertNotIn("final payment", t)
         code, out = self.draw("paid", p, 2, "Example Design Studio"); self.assertEqual(code, 0, out); self.assertIn("final payment", text(next(w.glob("Example*final.pdf"))))
-        for a, says in ((("Nobody",), "was not paid"), (("Sample Builders Inc", "177650.01"), "not more than"), (("Sample Builders Inc", "0"), "more than zero"), (("Example Design Studio", "1.00"), "still owed")):
+        for a, says in ((("Nobody",), "was not paid"), (("Sample Builders Inc", "177650.01"), "not more than"), (("Sample Builders Inc", "0"), "more than zero")):
             code, out = self.draw("paid", p, 2, *a); self.assertEqual(code, 2); self.assertIn(says, out)
+        code, out = self.draw("paid", p, 2, "Example Design Studio", "1.00"); self.assertEqual(code, 0, out); self.assertIn("6,499.00 of it is still owed", out); t = text(w / "Example_Design_Studio_unconditional.pdf"); self.assertIn("1.00", t); self.assertNotIn("final payment", t)
         self.edit(p / "project.json", lambda d: None); r = PdfReader(str(w / "Sample_Builders_Inc_unconditional.pdf")); self.assertIn("/UnsignedForm", r.metadata)
     def test_paid_is_blocked_by_an_unchecked_form(self):
         p = self.copy("repair-escrow-freddie-mac"); self.draw("build", p, 1); code, out = self.draw("close", p, 1); self.assertEqual(code, 0, out); v = json.loads((p / "draws/01/closed.json").read_text())["costs"][0]["vendor"]
@@ -303,6 +304,34 @@ class Forms(Case):
         self.assertIn("Architect date\tSIGN BY HAND", "\n".join(template.inspect(f)))
         for words, hand in (("Elevator certification", False), ("Witness testing", False), ("Sworn statement fee", False), ("Requested by", True), ("Received by:", True), ("Borrower's certification", True), ("Certification", True)):
             with self.subTest(words): self.assertEqual(bool(template.SIGN.search(words)), hand)
+    def test_labels_on_the_page_show_where_a_person_signs(self):
+        from reportlab.pdfgen import canvas
+        f = self.t / "bank.pdf"; c = canvas.Canvas(str(f)); a = c.acroForm
+        for name, words, y in (("a1", "Request date:", 700), ("a2", "Project name:", 660), ("a3", "Amount:", 620), ("a4", "Design:", 580), ("a5", "Date:", 540), ("s1", "Signature:", 300), ("n1", "Printed Name:", 264), ("t1", "Title:", 228), ("d1", "Date:", 192)):
+            c.drawString(50, y + 4, words); a.textfield(name=name, x=160, y=y, width=150, height=18)
+        c.save(); self.assertEqual(template.boxes_to_sign(f, template.open_pdf(f)), {"s1", "n1", "t1", "d1"})
+    def test_signer_boxes_on_hud_forms_are_refused(self):
+        import official
+        for form, box in (("HUD-92448", "x"), ("HUD-92448", "Text13"), ("HUD-2328", "Date2"), ("HUD-2328", "FHA Chief Underwriter"), ("HUD-92403", "162"), ("HUD-9746-A", "the completed work")):
+            forms.blank(form).parent.mkdir(parents=True, exist_ok=True); forms.blank(form).write_bytes(b"blank"); import hashlib
+            st = forms.read_status(); st[form] = {"result": "CURRENT", "why": "", "checked": "2026-01-01", "source_sha": hashlib.sha256(b"blank").hexdigest()}; forms.write_status(st)
+            with self.subTest(box):
+                with self.assertRaisesRegex(DrawError, "a person must sign"): official.write(form, {box: "Jane"}, self.t / "o.pdf")
+    def test_a_draft_lender_workbook_says_do_not_send(self):
+        p = self.copy("broken-draw"); _, out = self.draw("build", p, 2); self.assertIn("This draft must not be sent", out); self.assertNotIn("Send this file", out)
+        wb = load_workbook(next((p / "draws/02/out").glob("DRAFT_lender*.xlsx"))); self.assertTrue(all("DO NOT" in w.oddHeader.center.text for w in wb.worksheets))
+    def test_a_renamed_vendor_gets_its_waiver_after_payment(self):
+        p = self.copy("construction-loan"); self.sign(p, 2); self.draw("build", p, 2); self.assertEqual(self.draw("close", p, 2)[0], 0)
+        def rename(d):
+            v = next(x for x in d["vendors"] if x["name"] == "Example Design Studio"); v.update(name="Example Design Group", formerly=["Example Design Studio"])
+        self.edit(p / "project.json", rename)
+        for n in ("Example Design Group", "Example Design Studio"):
+            code, out = self.draw("paid", p, 2, n); self.assertEqual(code, 0, out); self.assertIn("6,500.00", out)
+    def test_a_draw_that_only_asks_again(self):
+        p = self.copy("construction-loan"); v = "Example Design Studio"; self.sign(p, 2); self.draw("build", p, 2); self.draw("close", p, 2)
+        loan = json.loads((p / "draws/02/closed.json").read_text())["loan"]; d3 = p / "draws/03"; (d3 / "files").mkdir(parents=True)
+        (d3 / "draw.json").write_text(json.dumps({"number": 3, "period_from": "2026-03-01", "period_to": "2026-03-31", "basis": "invoiced", "costs": [], "waivers": [], "previous_paid": [v], "last_draw_paid": {"loan_paid": f"{(loan - 100000) / 100:.2f}", "reason": "cut", "ask_again": True, "vendor": v}}))
+        code, out = self.draw("build", p, 3); self.assertNotIn("nothing-requested", out); self.assertIn("draw 3: 1,000.00", out); self.assertIn("Written to", out)
     def test_a_comma_in_the_wrong_place_is_refused(self):
         from engine import cents
         for good, want in (("1,234.50", 123450), ("$18,000.00", 1800000), ("(1,000.00)", -100000)): self.assertEqual(cents(good), want)

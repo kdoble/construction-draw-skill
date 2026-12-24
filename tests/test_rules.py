@@ -200,6 +200,7 @@ CASES = [
     ("advance-and-payment", R, HD, 1, lambda f: f.c.append(dict(f.c[0], code=f.c[1]["code"], invoice="Z-1", repeat_reason="other building"))),
     ("advance-already-paid", S, HD, 1, hud_again(invoice=True)),
     ("advance-already-paid", R, HD, 1, hud_again(invoice=False)),
+    ("final-not-complete", S, CL, 2, many(up("v", 1, final=True), up("c", 1, amount="6000.00", retainage="500.00"))),
     ("payment-short", S, CL, 2, paid(amount="1.00")), ("payment-larger", R, CL, 2, paid(amount="999999.00")),
     ("payment-short", S, FN, 2, lambda f: f.c[0]["payment"].update(amount="5000.00")),
     ("text-cannot-print", S, CL, 2, up("p", borrower="\u0412\u043b\u0430\u0434 LLC")),

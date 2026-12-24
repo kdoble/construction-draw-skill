@@ -71,9 +71,21 @@ def hud_9250(project: dict, d) -> dict:
     return {k: str(v or "") for k, v in f.items()}
 
 
+# Boxes of a signer whose names do not say so. Read from the forms themselves.
+BY_HAND = {
+    "HUD-92448": {"x", "Text13", "Director Housing Development", "Date"},
+    "HUD-2328": {"By", "By0", "Date0", "Date1", "Date2", "Date3", "Date4", "FHA Processing Analyst", "FHA Chief Cost Branch or Cost Analyst", "FHA Chief Underwriter"},
+    "HUD-92403": {"162", "163", "204", "205"},
+    "HUD-9746-A": {"any work that is not yet completed in a", "the completed work"},
+}
+
+
 def write(form_id: str, fields: dict, out: Path) -> Path:
     blank, seen = forms.blank(form_id), forms.read_status().get(form_id, {})
     if not blank.exists() or hashlib.sha256(blank.read_bytes()).hexdigest() != seen.get("source_sha"):
         raise DrawError(f"The official blank of {form_id} is not on this computer. Run: forms.py check {form_id}")
+    hand = sorted(k for k, v in fields.items() if str(v or "").strip() and any(k == h or k.startswith(h + " ") and len(h) > 25 for h in BY_HAND.get(form_id, ())))
+    if hand:
+        raise DrawError(f"{', '.join(hand)}: a person must sign. This tool does not fill signature fields.")
     fill(blank, {"fields": fields}, out)
     return out

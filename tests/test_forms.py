@@ -82,6 +82,11 @@ class Versions(unittest.TestCase):
         i, url = "HUD-9250", "https://www.hud.gov/9250.pdf"; self.run_one(i, HTTPError(url, 404, "gone", None, None)); self.run_one(i, OSError("down"))
         self.refuse("probably moved", i, "A", url, "x", self.save("new.pdf", (FIX / "hud_9250_blank.pdf").read_bytes())); self.assertEqual(forms.gate(i)[0], "STOP")
         self.assertEqual(self.run_one(i, (FIX / "hud_9250_blank.pdf").read_bytes()), "CURRENT"); self.assertIsNone(forms.gate(i))
+    def test_a_confirmed_form_that_is_later_gone_is_blocked(self):
+        from urllib.error import HTTPError
+        i, url = "HUD-9250", "https://www.hud.gov/9250.pdf"; new = (FIX / "hud_9250_blank.pdf").read_bytes() + b"\n% new"
+        self.assertEqual(self.run_one(i, new), "CHANGED"); st = forms.read_status(); st[i]["confirmed"] = {"date": str(forms.date.today()), "by": "A", "source_sha": st[i]["source_sha"]}; forms.write_status(st); self.assertIsNone(forms.gate(i))
+        self.run_one(i, HTTPError(url, 404, "gone", None, None)); self.assertEqual(forms.gate(i)[0], "STOP")
     def test_one_page_down_does_not_hide_a_change_on_another(self):
         from urllib.error import HTTPError
         f = forms.registry()["WAIVER-CA"]; urls = f["urls"]; self.assertGreater(len(urls), 1)

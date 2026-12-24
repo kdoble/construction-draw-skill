@@ -266,9 +266,15 @@ class Job:
         on_app = set()
         if self.app:
             on_app = {key(self.project["contractor"]["name"])} if self.main is self.app else {key(x.get("vendor")) for x in self.main.costs if x.get("pay_app")}
-        done = self.finals()
+        done, alias = self.finals(), renamed(self.project)
         for v in done:
-            if v not in on_app:
+            kept = lambda rows: sum(c.get("held", 0) for c in rows if alias.get(key(c.get("vendor")), key(c.get("vendor"))) == v)
+            now, earlier = kept(getattr(self.main, "costs", [])), sum(kept(h["costs"]) for h in self.history)
+            if v not in on_app and now:
+                self.add("STOP", "final-not-complete", f"{names[v]} is marked final, but this draw holds back {money(now)} of its money as retainage" + (f", and earlier draws held {money(earlier)}" if earlier else "") + ". That money is still owed. A final waiver would give up the lien rights for it. Set final to false.")
+            elif v not in on_app and earlier:
+                self.add("REVIEW", "final-payment-check", f"{names[v]} is marked final. Earlier draws held back {money(earlier)} of its money as retainage. Make sure that all of it is paid, or is asked for in this draw. If not, set final to false. A final waiver gives up all lien rights.")
+            elif v not in on_app:
                 self.add("REVIEW", "final-payment-check", f"{names[v]} is marked final. A final waiver gives up all lien rights. The tool has no contract amount for this vendor. Compare the contract and make sure that nothing more is owed.")
             elif self.app.balance_to_finish:
                 self.add("STOP", "final-not-complete", f"{names[v]} is marked final, but {money(self.app.balance_to_finish)} of the contract is still not paid, with {money(self.app.retainage)} of it held as retainage. A final waiver would give up the lien rights for that money. Set final to false, or correct the pay application.")
@@ -310,7 +316,7 @@ class Job:
 
     def scope(self, r) -> str:
         """The waiver for the last draw follows what that payment was, not what the vendor list says now."""
-        if r["for"] == "previous" and key(r["vendor"]) in {key(n) for n, _ in getattr(self.main, "carry_parts", [])}:
+        if r["kind"] == "unconditional" and key(r["vendor"]) in getattr(self.main, "still_owed", {}):
             return "progress"  # a part of that payment never came, so the vendor still has rights
         done = self.finals() if r["for"] == "current" else [renamed(self.project).get(v, v) for v in self.history[-1].get("finals", [])] if self.history else []
         return "final" if key(r["vendor"]) in done else "progress"
@@ -447,6 +453,8 @@ class Job:
                     self.add("REVIEW", "lender-form-not-checked", f"{name}: the totals could not be worked out here ({type(e).__name__}). Open it in Excel and look at them.")
                 if book is not None and target.suffix.lower() == ".xlsx":
                     D.store_values(target, book)
+                if draft and target.exists() and target.suffix.lower() != ".pdf":
+                    D.mark_book(target)
         self.checklist = [[self.words(str(v)) for v in row] for row in self.checklist]
         extra = {"checklist": self.checklist, "findings": self.notes, "excluded": self.excluded}
         if self.reserve:
@@ -461,7 +469,7 @@ class Job:
         notes = self.waivers(D, fill, new / "waivers_to_sign")
         pages = D.merge(new / f"{tag}{slug}_package.pdf", parts + self.attach)
         block = lambda title, rows: f"\n{title}:\n" + "\n".join(rows) + "\n" if rows else ""
-        forms_made = [f"- {tag}{x}" + ("" if x.lower().endswith(".pdf") else ". Send this file beside the package") for x in self.lender_filled]
+        forms_made = [f"- {tag}{x}" + ("" if x.lower().endswith(".pdf") else (". Send this file beside the package" if self.ok else ". This draft must not be sent")) for x in self.lender_filled]
         text = (self.report() + f"\n\nExcel: {checked}\nPackage: {pages} pages\n" + block("Who must sign", self.signers())
                 + block("Lender's own form, filled. Look at each figure on it", forms_made) + block("Waivers to sign", notes) + (f"\nLien waivers: {DISCLAIMER}\n" if notes or self.data.get("waivers") else "") + block("Left out of this draw", [f"- {x[0]}: {', '.join(str(v) for v in x[1:4] if v)}{'. ' if any(x[1:4]) else ''}{x[4]}" for x in self.excluded])
                 + block("Forms checked against the official source", self.form_notes()))
@@ -550,23 +558,25 @@ class Job:
         f = self.dir / "closed.json"
         if not f.exists():
             raise DrawError(f"Draw {self.n} is not closed yet. Close it after you send it")
-        record, vk = load(f), key(name)
+        record, alias = load(f), renamed(self.project)
+        who = lambda n: alias.get(key(n), key(n))
+        vk = who(name)
         people = {key(v["name"]): v for v in [*(self.project.get("vendors") or []), self.project.get("contractor") or {}] if v.get("name")}
-        mine = sum(c["cents"] for c in record["costs"] if key(c.get("vendor")) == vk) + sum(a for n, a in record.get("carry_parts", []) if key(n) == vk)
+        mine = sum(c["cents"] for c in record["costs"] if who(c.get("vendor")) == vk) + sum(a for n, a in record.get("carry_parts", []) if who(n) == vk)
         if vk not in people or mine <= 0:
             raise DrawError(f"{name!r} was not paid in draw {self.n}. The names there are: {', '.join(sorted({c['vendor'] for c in record['costs']}))}")
         if people[vk].get("lien_rights") is False:
             raise DrawError(f"{name} has no lien rights in the project file, so it gives no waiver")
         after = self.at(self.n + 1) / "draw.json"
         cut = (load(after).get("last_draw_paid") or {}) if after.exists() else {}
-        if amount is None and cut.get("ask_again") and vk in {key(x.get("vendor")) for x in [cut, *(cut.get("split") or [])]}:
+        if amount is None and cut.get("ask_again") and vk in {who(x.get("vendor")) for x in [cut, *(cut.get("split") or [])]}:
             raise DrawError(f"Draw {self.n + 1} says that the lender paid {name} less than {money(mine)}. Add the amount that arrived to this command")
         got = cents(amount, "amount") if amount is not None else mine
         if not 0 < got <= mine:
             raise DrawError(f"The draw had {money(mine)} for {name}. The amount must be more than zero and not more than that")
-        last = vk in record.get("finals", [])
-        if last and got < mine:
-            raise DrawError(f"This was the final payment to {name}, but {money(mine - got)} of it is still owed. Do not get a final waiver before all the money arrived")
+        last = vk in {who(v) for v in record.get("finals", [])}
+        rest = mine - got if last else 0
+        last = last and not rest  # a part of the final payment gets a progress waiver
         w = fill(self.project, people[vk], {"vendor": people[vk]["name"], "kind": "unconditional", "for": "current", "cents": got, "through": record["period_to"], "scope": "final" if last else "progress", "app_no": str(self.n)})
         blocked = forms.gate(f"WAIVER-{self.project['property']['state']}") if w["form"] else None
         if blocked and blocked[0] == "STOP":
@@ -577,7 +587,7 @@ class Job:
         D.waiver_pdf(out, w)
         mark_unsigned(out)
         (folder / "READ_BEFORE_SIGNING.txt").write_text(DISCLAIMER + "\n", encoding="utf-8")
-        return "\n".join([f"Wrote {out}", f"Unconditional {'final' if last else 'progress'} waiver, {people[vk]['name']}, {money(got)}, through {record['period_to']}, form {w['form'] or 'general'}.", "Get it signed only when the money is in the vendor's bank account." + (" A final waiver gives up all lien rights." if last else ""), *w["notes"], DISCLAIMER,
+        return "\n".join([f"Wrote {out}", f"Unconditional {'final' if last else 'progress'} waiver, {people[vk]['name']}, {money(got)}, through {record['period_to']}, form {w['form'] or 'general'}.", "Get it signed only when the money is in the vendor's bank account." + (" A final waiver gives up all lien rights." if last else ""), *([f"This was to be the final payment, but {money(rest)} of it is still owed. So this is a progress waiver. Get the final waiver only after all the money arrived."] if rest else []), *w["notes"], DISCLAIMER,
                           *([f"Fill by hand: {', '.join(BLANKS.get(b, b.replace('_', ' ')) for b in w['blanks'])}"] if w["blanks"] else [])])
 
     def signers(self):

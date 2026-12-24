@@ -491,6 +491,16 @@ def stamp(path: Path, text="DRAFT. OPEN ITEMS REMAIN. DO NOT SIGN OR SEND."):
     w.write(str(path))
 
 
+def mark_book(path: Path):
+    """A workbook that must not be sent: red tabs, and DRAFT at the top of each printed page."""
+    wb = load_workbook(path, keep_vba=path.suffix.lower() == ".xlsm")
+    for ws in wb.worksheets:
+        ws.sheet_properties.tabColor = "FF0000"
+        for h in (ws.oddHeader, ws.evenHeader, ws.firstHeader):
+            h.center.text = "DRAFT. OPEN ITEMS REMAIN. DO NOT SIGN OR SEND."
+    wb.save(path)
+
+
 def flatten(src: Path, out: Path) -> Path:
     """Print form values onto the page. Without this, a filled form turns blank when PDFs are joined."""
     doc = pdfium.PdfDocument(str(src))

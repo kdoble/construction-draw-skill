@@ -42,12 +42,18 @@ class Golden(unittest.TestCase):
             x = build_draw(P, d, []); return {f["rule"] for f in x.findings} & {"payment-short", "payment-larger"}, x.waivers_required[0]["cents"]
         two = ("10000", "5000")
         for pays, amounts, rule, waiver_for in ((["4000"], ["10000"], {"payment-short"}, 1000000), (["123456.70"], ["12345.67"], {"payment-larger"}, 1234567), (["15000", "15000"], two, set(), 1500000), (["10000", "5000"], two, set(), 1500000),
-                                                (["15000", None], two, set(), 1500000), (["14000", "14000"], two, {"payment-short"}, 1500000), ([None, None], two, set(), 1500000)):
+                                                (["15000", None], two, set(), 1500000), (["14000", "14000"], two, {"payment-short"}, 1500000), (["14000", None], two, {"payment-short"}, 1500000), ([None, None], two, set(), 1500000)):
             with self.subTest(pays): self.assertEqual(go(pays, amounts), (rule, waiver_for))
     def test_short_payment_after_a_starting_point_is_refused(self):
         F = {**F1, "costs": [{**c, "opening": True} for c in F1["costs"]]}; F.pop("sha256", None)
         from owner import seal
         with self.assertRaisesRegex(DrawError, "starting_point already holds"): build_draw(P, {**D2, "last_draw_paid": {"loan_paid": "0", "reason": "x"}}, [seal(F)])
+    def test_money_that_never_came_is_conditional_on_a_paid_draw(self):
+        A = "Example Roofing LLC"; h = [freeze(build_draw(P, {**D2, "number": 1, "waivers": [waiver("conditional", "current", "40000", "2026-02-28")], "costs": [cost(A, "R-2", "2026-02-20", "100", "40000")]}, []))]
+        paid = {**cost(A, "R-3", "2026-03-15", "100", "1000"), "payment": {"ref": "9", "date": "2026-03-20", "file": "p.pdf"}}
+        d = build_draw(P, {"number": 2, "period_from": "2026-03-01", "period_to": "2026-03-31", "basis": "paid", "waivers": [waiver("unconditional", "current", "1000", "2026-03-31")], "costs": [paid], "last_draw_paid": {"loan_paid": "17000", "reason": "cut", "ask_again": True, "vendor": A}}, h)
+        self.assertEqual({(r["kind"], r["for"]): r["cents"] for r in d.waivers_required}, {("unconditional", "current"): 100000, ("conditional", "current"): 300000, ("unconditional", "previous"): 3700000})
+        self.assertNotIn("waiver-too-early", {f["rule"] for f in d.findings})
     def test_two_companies_paid_short(self):
         P2 = {**P, "vendors": [P["vendors"][0], {"name": "Sample Design Inc", "w9": True}]}; A = "Example Roofing LLC"; B = "Sample Design Inc"
         a = {**D2, "number": 1, "waivers": [waiver("conditional", "current", "40000", "2026-02-28"), {**waiver("conditional", "current", "6500", "2026-02-28"), "vendor": B}], "costs": [cost(A, "R-2", "2026-02-20", "100", "40000"), cost(B, "A-2", "2026-02-20", "200", "6500")]}; h = [freeze(build_draw(P2, a, []))]  # 20,000 equity, 26,500 loan

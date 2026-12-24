@@ -49,7 +49,7 @@ def boxes_to_sign(form: Path, fields: dict) -> set:
     says = lambda k: f"{k} {fields[k].get('/TU') or ''}"
     hand = {k for k, v in fields.items() if v.get("/FT") == "/Sig" or (v.get("/FT") == "/Tx" and (SIGN.search(says(k)) or SIG_BOX.search(says(k))))}
     for page in PdfReader(str(form)).pages:
-        spots, marks = {}, []
+        spots, words = {}, []
         for a in page.get("/Annots") or []:
             a = a.get_object()
             up, names = a, []
@@ -57,17 +57,29 @@ def boxes_to_sign(form: Path, fields: dict) -> set:
                 if up.get("/T"):
                     names.insert(0, str(up["/T"]))
                 up = up["/Parent"].get_object() if up.get("/Parent") else None
-            if a.get("/Rect"):
+            if a.get("/Rect") and fields.get(".".join(names), {}).get("/FT") in ("/Tx", "/Sig"):
                 spots[".".join(names)] = [float(v) for v in a["/Rect"]]
-        marks = [(r[1] + r[3]) / 2 for k, r in spots.items() if k in hand and re.search(r"(?i)sig|^by\d* ", says(k)) or fields.get(k, {}).get("/FT") == "/Sig"]
 
         def text(t, cm, tm, font, size):
-            if re.search(r"(?i)\bsignature\b|\bsigned by\b|^\s*by:", t) and len(t) < 90:
-                marks.append(tm[4] * cm[1] + tm[5] * cm[3] + cm[5])
+            if t.strip() and len(t.strip()) < 60:
+                words.append((tm[4] * cm[0] + tm[5] * cm[2] + cm[4], tm[4] * cm[1] + tm[5] * cm[3] + cm[5], t.strip()))
         page.extract_text(visitor_text=text)
-        for k, r in spots.items():
-            if k in fields and fields[k].get("/FT") == "/Tx" and PERSON_BOX.search(k) and not THING.search(k) and any(abs((r[1] + r[3]) / 2 - y) <= 32 for y in marks):
+        person = {k for k in spots if PERSON_BOX.search(k) and not THING.search(k)}
+        for k, (x0, y0, x1, y1) in spots.items():
+            left = max(((x, t) for x, y, t in words if x < x0 and y0 - 6 <= y <= y1), default=(0, ""))[1]
+            above = min(((y, t) for x, y, t in words if y1 - 2 <= y <= y1 + 12 and x0 - 8 <= x < x1), default=(0, ""))[1]
+            near = [left] if left else [above]
+            if any(SIGN.search(t) or re.search(r"(?i)^(?:by|x)\s*[:_]*$", t) for t in near):
                 hand.add(k)
+            elif any(re.search(r"(?i)^(?:print(?:ed)? )?(?:name|title|date)(?: \([mdy/]+\))?\s*[:_]*$", t) for t in near):
+                person.add(k)
+        # A signature block: each name, title and date box that is close to a box already in the block.
+        middle, more = lambda k: (spots[k][1] + spots[k][3]) / 2, True
+        block = {k for k in hand if k in spots}
+        while more:
+            more = {k for k in person - block if any(abs(middle(k) - middle(b)) <= 40 for b in block)}
+            block |= more
+        hand |= block
     return hand
 
 

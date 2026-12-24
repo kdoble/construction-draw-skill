@@ -121,6 +121,7 @@ class Draw:
     carried: int = 0     # the part of that which this draw asks for again
     carry_vendor: str = ""
     carry_parts: list = field(default_factory=list)  # [vendor, cents], who was paid short
+    still_owed: dict = field(default_factory=dict)  # vendor key: cents of that which the vendor never got
 
     @property
     def total(self): return sum(c["cents"] for c in self.costs)
@@ -229,7 +230,7 @@ def build_draw(project: dict, data: dict, history: list[dict], pay_app=None) -> 
     vendors = {key(v["name"]): v for v in project.get("vendors", [])}
     gc_name = key(project.get("contractor", {}).get("name"))
     vendor_gone(add, vendors, history, who)
-    if not data["costs"]:
+    if not data["costs"] and (data.get("last_draw_paid") or {}).get("ask_again") is not True:
         add("STOP", "nothing-requested", "This draw has no costs.")
     twins, numbers = {}, {k: list(v) for k, v in seen_invoices.items()}
 
@@ -420,9 +421,17 @@ def build_draw(project: dict, data: dict, history: list[dict], pay_app=None) -> 
     if loan.get("minimum_draw") and draw.total < cents(loan["minimum_draw"], "loan.minimum_draw"):
         add("REVIEW", "below-minimum", f"The draw is {money(draw.total)}, under the lender minimum.")
 
+    if not costs and not draw.carried and not any(f["rule"] == "nothing-requested" for f in findings):
+        add("STOP", "nothing-requested", "This draw has no costs.")
+    # Money from the last draw that never came. If the vendor was paid by the borrower then, nothing is owed to it now.
+    before = defaultdict(int)
+    for name, amount in (last or {}).get("carry_parts", []):
+        before[who(name)] += amount
     for name, amount in draw.carry_parts:
-        by_vendor[who(name)] += amount
-    draw.waivers_required = required_waivers(vendors, by_vendor, basis, end, last, who, draw.carry_parts)
+        draw.still_owed[who(name)] = draw.still_owed.get(who(name), 0) + amount
+    if last and last["basis"] != "invoiced":
+        draw.still_owed = {vk: min(a, before[vk]) for vk, a in draw.still_owed.items() if min(a, before[vk]) > 0}
+    draw.waivers_required = required_waivers(vendors, by_vendor, basis, end, last, who, draw.still_owed)
     draw.waivers = data.get("waivers", [])
     check_waivers(add, draw.waivers_required, draw.waivers)
     return draw
@@ -439,7 +448,7 @@ def payment_sums(add, rows, who=key):
         given, asked = [t for t in typed if t is not None], sum(x["cents"] for x in group)
         if asked in given or all(t in (None, x["cents"]) for t, x in zip(typed, group)):
             continue
-        whole_check = len(group) > 1 and len(given) == len(group) and len(set(given)) == 1
+        whole_check = len(group) > 1 and len(set(given)) == 1  # typed on one line or on all: it is the total of the check
         sent = given[0] if whole_check else sum(x["cents"] if t is None else t for t, x in zip(typed, group))
         name = f"Payment {group[0]['payment'].get('ref') or 'with no reference'} to {group[0].get('vendor')}"
         if sent < asked:
@@ -448,26 +457,31 @@ def payment_sums(add, rows, who=key):
             add("REVIEW", "payment-larger", f"{name} was {money(sent)}. The costs listed for it add to {money(asked)}. Make sure that no cost is missing and that the figures are typed right.")
 
 
-def required_waivers(vendors, by_vendor, basis, end, last, who=key, unpaid=()) -> list[dict]:
+def required_waivers(vendors, by_vendor, basis, end, last, who=key, unpaid=None) -> list[dict]:
     """Current costs: conditional if unpaid, unconditional if paid.
     The last draw: unconditional for what it paid, when it was only invoiced."""
-    out = []
+    out, unpaid = [], unpaid or {}
 
     def need(vk, kind, amount, through, label):
         v = vendors.get(vk)
         if v and v.get("lien_rights") is not False and amount > 0:
             out.append({"vendor": v["name"], "kind": kind, "for": label, "cents": amount, "through": str(through)})
 
-    for vk, amount in by_vendor.items():
-        need(vk, "conditional" if basis == "invoiced" else "unconditional", amount, end, "current")
-    if last and last["basis"] == "invoiced":
+    for vk in [*by_vendor, *(v for v in unpaid if v not in by_vendor)]:
+        mine, owed = by_vendor.get(vk, 0), unpaid.get(vk, 0)
+        if basis == "invoiced":
+            need(vk, "conditional", mine + owed, end, "current")
+        else:  # what was paid, and what is asked for again and is not paid yet
+            need(vk, "unconditional", mine, end, "current")
+            need(vk, "conditional", owed, end, "current")
+    if last:
         earlier = defaultdict(int)
-        for c in last["costs"]:
+        for c in last["costs"] if last["basis"] == "invoiced" else ():
             earlier[who(c["vendor"])] += c["cents"]
         for name, amount in last.get("carry_parts", []):
             earlier[who(name)] += amount
-        for name, amount in unpaid:
-            earlier[who(name)] -= amount
+        for vk, amount in unpaid.items():
+            earlier[vk] -= amount
         for vk, amount in earlier.items():
             need(vk, "unconditional", amount, last["period_to"], "previous")
     return out
@@ -476,7 +490,7 @@ def required_waivers(vendors, by_vendor, basis, end, last, who=key, unpaid=()) -
 def check_waivers(add, required, waivers, missing="STOP"):
     asked = {(key(r["vendor"]), r["kind"], r["for"]) for r in required}
     for w in waivers:
-        if w.get("kind") == "unconditional" and (key(w.get("vendor")), "conditional", w.get("for")) in asked:
+        if w.get("kind") == "unconditional" and (key(w.get("vendor")), "conditional", w.get("for")) in asked and (key(w.get("vendor")), "unconditional", w.get("for")) not in asked:
             add("STOP", "waiver-too-early", f"The waiver listed for {w['vendor']}, {w['for']} draw is unconditional, but this money is not paid yet. Use the conditional form. An unconditional waiver gives up the lien rights even if the payment never comes.")
         elif (key(w.get("vendor")), w.get("kind"), w.get("for")) not in asked:
             add("REVIEW", "waiver-not-asked", f"The waiver listed for {w.get('vendor')}, {w.get('kind')}, {w.get('for')} draw matches nothing that this draw needs. It was not tested against an amount or a date.")
