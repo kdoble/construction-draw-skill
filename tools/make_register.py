@@ -19,7 +19,7 @@ RULES = [("FANNIE-408.04", "Fannie Mae Multifamily Guide 408.04, Replacement Res
 NAMES = dict(AZ="Arizona", CA="California", FL="Florida", GA="Georgia", MA="Massachusetts", MI="Michigan", MS="Mississippi", MO="Missouri", NV="Nevada", TX="Texas", UT="Utah", WY="Wyoming")
 CODE = {"GA": "https://law.justia.com/codes/georgia/title-44/chapter-14/article-8/part-3/section-44-14-366/", "MS": "https://law.justia.com/codes/mississippi/title-85/chapter-7/article-21/section-85-7-433/"}
 # Justia runs these two title lines together with other text. The official 2020 act carries them.
-TITLES = {"GA": ["and payment bond rights upon final payment", "affidavit of nonpayment under o c g a"]}
+TITLES = {"GA": ["waiver and release of lien", "and payment bond rights upon final payment", "affidavit of nonpayment under o c g a"]}
 out = []
 for st, name in NAMES.items():
     files = sorted(p.stem for p in (ROOT / "waivers/source").glob(f"{st}_*.txt"))
