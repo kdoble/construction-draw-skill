@@ -1,18 +1,52 @@
 # Construction Draw
 
-Give your AI a folder of invoices, a budget and the loan terms. Get back a draw request that is ready to review: one PDF, an Excel file, the lien waivers, and the lender's own form filled in.
+![Catch it before your lender does. A page of STOP items from a sample draw with planted mistakes.](docs/images/hero.png)
 
-Before you send it, the tool looks for the mistakes that get draws sent back. If something is missing or a number does not add up, it marks the package DRAFT and tells you what to do.
+A construction draw is a stack of paper that has to agree with itself. The invoices have to match the budget. The pay application has to match the contract. The lien waivers have to match the money, with the right date, on the right form. One wrong number can bring the whole thing back to you, and your contractor still wants to know where the check is.
+
+This tool builds the stack, then tries to pick it apart.
+
+Give your AI the invoices, the budget and the loan terms. You get one PDF, an Excel file, the lien waivers, and your lender's own form filled in if you supply it. If something is missing or a number does not add up, the package is marked DRAFT and you get a list of what to fix.
+
+**It never signs, notarizes, sends or pays. You do.**
 
 **Who it is for**
 
 - **Owners** with a construction loan: bank, bridge, private or HUD
-- **Owners** who ask for replacement reserve or repair escrow money: Fannie Mae, Freddie Mac, HUD and others
-- **Contractors** who only need a pay application and waivers
-
-**It never signs, notarizes, sends or pays. You do.**
+- **Owners** who want their own reserve or repair escrow money back: Fannie Mae, Freddie Mac, HUD and others
+- **Contractors** who need a pay application and waivers, and have no loan to deal with
 
 **Lien waivers:** Have your own attorney review every lien waiver before anyone signs it or relies on it. This tool does not give legal advice. Lien laws differ by state and can change. No attorney has reviewed the waivers in this tool.
+
+## We broke one on purpose
+
+`examples/broken-draw` is a made-up $191,500 draw with mistakes planted in it. One invoice was already in the last draw. The stated total is $7,350 short. A waiver has the wrong amount, another one is missing, and a dog park got into the contract with no approval on record.
+
+Here is what the tool said about it:
+
+![The checklist page of the broken sample draw, stamped DRAFT, OPEN ITEMS REMAIN, DO NOT SEND. It lists 14 STOP items and 8 REVIEW items.](docs/images/draft-checklist.png)
+
+STOP means do not send it. REVIEW means a person should look.
+
+It also looks for a waiver of the wrong type, retainage that is too low or above a state limit, work billed past the contract, a loan with too little left to finish the job, and a form that is out of date. If an invoice names another job site, the tool asks you to look.
+
+## What a clean one looks like
+
+![Four pages from a clean sample package: the draw request, the application for payment, the continuation sheet and a lien waiver.](docs/images/clean-package.png)
+
+Four of the 16 pages from the clean sample. The signature on the waiver is a sample squiggle. Yours will need a person.
+
+| File | What it is |
+|---|---|
+| `READ_FIRST.txt` | What is open, who signs, what was left out |
+| `draw_02_package.pdf` | The request, budget, pay application, invoices and proof, in one file |
+| `draw_02.xlsx` | The same numbers with live formulas |
+| `waivers_to_sign` | A lien waiver for each vendor that must still sign |
+| `lender_...` | The lender's own form with this draw's figures, if you gave one |
+
+HUD reserve request? It fills in the HUD-9250 and leaves the certification for you.
+
+<img src="docs/images/hud-9250.png" width="620" alt="The top of a HUD-9250 form, filled in with sample project details.">
 
 ## Your first five minutes
 
@@ -37,23 +71,9 @@ In another AI tool, download this repo (<https://github.com/kdoble/construction-
 
 > Make my pay application for November.
 
-The first time, the AI sets up the tool and checks every form. Then it reads your papers and asks about anything it cannot find.
+The first time, the AI sets up the tool and checks every form. Then it reads your papers and asks about what it cannot find.
 
 **4. Read `READ_FIRST.txt`.** It gives the total, what is missing, who must sign, and which waivers to get. Then look at every page of the PDF.
-
-## What you get
-
-| File | What it is |
-|---|---|
-| `READ_FIRST.txt` | What is open, who signs, what was left out |
-| `draw_03_package.pdf` | The request, budget, pay application, invoices and proof, in one file |
-| `draw_03.xlsx` | The same numbers with live formulas |
-| `waivers_to_sign` | A lien waiver for each vendor that must still sign |
-| `lender_...` | The lender's own form with this draw's figures, if you gave one |
-
-## What it catches
-
-An invoice billed twice, also under another number. A total that missed a row. A waiver with the wrong amount, date or type. Retainage that is too low or above a state limit. Work billed past the contract. A change order that nobody approved. A loan with too little left to finish. A form that is out of date. If an invoice names another job site, the tool asks you to look.
 
 ## The forms stay current
 
@@ -124,6 +144,10 @@ python3 tests/run_all.py
 ```
 
 Each rule has a bad case that must trigger it. One test reads the code and fails if a rule has none.
+
+## Who made this
+
+Ken Doble, who buys and runs apartments.
 
 ## License
 

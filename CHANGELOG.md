@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- README rewritten, with pages from the sample packages
+- A test compares the output, counts and image files named in the README with the real ones
+- SECURITY.md names both scripts that use the network
+
 ## 1.0.0
 
 - Construction draws, contractor pay applications, replacement reserve and repair escrow requests
