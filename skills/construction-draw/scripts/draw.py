@@ -617,6 +617,8 @@ class Job:
         plain = lambda n: re.sub(r"[^A-Za-z0-9]+", "_", n).strip("_")
         twins = sorted(k for k, v in people.items() if plain(v["name"]).lower() == plain(people[vk]["name"]).lower())  # A&B and A-B give one file name
         out = folder / (plain(people[vk]["name"]) + (f"_{twins.index(vk) + 1}" if len(twins) > 1 else "") + "_unconditional" + ("_final" if last else "") + ".pdf")
+        if got < mine and out.exists():  # a second part must not replace the waiver for the first
+            out = out.with_name(f"{out.stem}_{got // 100}_{got % 100:02d}.pdf")
         D.waiver_pdf(out, w)
         mark_unsigned(out)
         (folder / "READ_BEFORE_SIGNING.txt").write_text(DISCLAIMER + "\n", encoding="utf-8")

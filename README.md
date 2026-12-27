@@ -13,7 +13,7 @@ Give your AI the invoices, the budget and the loan terms. You get one PDF, an Ex
 **Who it is for**
 
 - **Owners** with a construction loan: bank, bridge, private or HUD
-- **Owners** who want their own reserve or repair escrow money back: Fannie Mae, Freddie Mac, HUD and others
+- **Owners** who need money from a reserve or repair escrow: Fannie Mae, Freddie Mac, HUD and others
 - **Contractors** who need a pay application and waivers, and have no loan to deal with
 
 **Lien waivers:** Have your own attorney review every lien waiver before anyone signs it or relies on it. This tool does not give legal advice. Lien laws differ by state and can change. No attorney has reviewed the waivers in this tool.
@@ -32,14 +32,15 @@ It also looks for a waiver of the wrong type, retainage that is too low or above
 
 ## What a clean one looks like
 
-![Four pages from a clean sample package: the draw request, the application for payment, the continuation sheet and a lien waiver.](docs/images/clean-package.png)
+![Two pages from a clean sample package: the draw request that the borrower signs, and the contractor's continuation sheet.](docs/images/clean-package.png)
 
-Four of the 16 pages from the clean sample. The signature on the waiver is a sample squiggle. Yours will need a person.
+Two of the 16 pages from the clean sample: the request that the borrower signs, and the contractor's sheet behind it. The signature lines are blank. That part needs a person.
 
 | File | What it is |
 |---|---|
 | `READ_FIRST.txt` | What is open, who signs, what was left out |
 | `draw_02_package.pdf` | The request, budget, pay application, invoices and proof, in one file |
+| `1_request.pdf`, `2_pay_application.pdf` | Two parts of that package on their own |
 | `draw_02.xlsx` | The same numbers with live formulas |
 | `waivers_to_sign` | A lien waiver for each vendor that must still sign |
 | `lender_...` | The lender's own form with this draw's figures, if you gave one |
@@ -77,7 +78,7 @@ The first time, the AI sets up the tool and checks every form. Then it reads you
 
 ## The forms stay current
 
-At setup, and again when 30 days have passed, the tool compares its forms with the official pages: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If the words that the tool uses are no longer there, or were not checked in 30 days, the tool blocks a package that uses them. It looks for its own words. A new sentence beside them can go unseen.
+At setup, the tool compares its forms with the official pages: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If its wording is no longer there, it blocks any package that uses that form. After 30 days it blocks the package until the check is run again, and it gives the command. It checks only that its own wording is still there, so it can miss a sentence added next to it.
 
 Some sites do not let a program read them. Georgia and Mississippi are often like that. If you work there, the tool asks you to save the page from your browser. It then compares that page with its own copy. The page must be newly saved, and it counts for 30 days. If a form is gone from its official address, the tool blocks it until the new address is found. For those two states, the source is the code published by Justia.
 
@@ -92,7 +93,9 @@ python3 skills/construction-draw/scripts/draw.py check examples/broken-draw 2
 
 ```
 STOP   invoice-drawn-before: cost 4 (Example Design Studio) invoice d 101 had 6,500.00 in draw 1. This draw has 6,500.00. If it is a second part of the invoice, say so in repeat_reason.
+...
 STOP   stated-total: The stated total is 184,150.00. The costs add to 191,500.00.
+...
 STOP   waiver-missing: Sample Builders Inc, unconditional waiver, previous draw: missing. Amount 161,500.00.
 ...
 14 STOP, 8 REVIEW. Not ready to send.
@@ -109,7 +112,7 @@ python3 skills/construction-draw/scripts/draw.py build examples/construction-loa
 | `construction-loan` | Two draws, a pay application, a change order, waivers and a bank's own Excel form |
 | `contractor-pay-app` | A contractor's application only |
 | `reserve-fannie-mae` | Two reserve requests, one item off the list |
-| `repair-escrow-freddie-mac` | Repairs, Georgia waiver |
+| `repair-escrow-freddie-mac` | Repairs, Georgia waiver. Stays DRAFT until you confirm the Georgia page |
 | `reserve-hud` | HUD-9250, one finished item and one advance with three bids |
 | `broken-draw` | Planted mistakes |
 | `start-from-scratch` | Only a rehab schedule, invoices and loan terms, with the correct answer in EXPECTED.md |
@@ -119,13 +122,13 @@ python3 skills/construction-draw/scripts/draw.py build examples/construction-loa
 - **Not legal, accounting or lending advice.**
 - **Not an AIA document, and not affiliated with or endorsed by AIA, HUD, Fannie Mae or Freddie Mac.** If your lender requires the AIA form, buy it from AIA and enter the figures.
 - **The AI reads your invoices, and it can misread one.** Compare the cost list with the papers.
-- **The tool compares papers with numbers only when a PDF has text.** It does not read scans or photos, and it tells you which papers it could not read.
+- **The tool can check a paper against your figures only if the PDF has text.** It does not read scans or photos, and it tells you which papers it could not read.
 - **It cannot tell a real signature, a true photo or a forged invoice.** Look at each page.
 - **It finds accidents, not fraud.** A person who sets out to rebuild every record can fool it. It also believes what is typed in a reason or an approval.
 - It believes the loan terms that you enter for the first draw. After that, a change needs a lender approval on record.
-- If you start in the middle of a job, it can find an old invoice only when you list it.
+- If you start mid-job, it can catch a repeat only of the earlier invoices that you list.
 - Twelve states have a waiver form in their own law, and the tool uses it: AZ, CA, FL, GA, MA, MI, MO, MS, NV, TX, UT and WY. How strict each state is differs, and Missouri covers only a final residential waiver. Other cases get a general form, marked as general.
-- Retainage limits are tested in ten states, and Texas is shown for review. They come from one review in December 2026. The 30 day check does not cover them.
+- It tests retainage limits in ten states and flags Texas for review. The limits come from one review in December 2026. The 30 day check does not cover them.
 - HUD-9250 is filled for you. On other official and lender forms, the AI picks the boxes, so check them.
 - The version check compares words. It does not tell you what a change means. For the three rule pages it looks for a few chosen phrases, not the whole rule.
 - A lender's own Excel form can hold macros. The tool keeps them and does not run them. Use only a form that came from your lender.
@@ -142,9 +145,12 @@ LibreOffice is optional and free. With it, the tool works out the Excel file a s
 ## Tests
 
 ```
-python3 -m pip install -r requirements.txt
-python3 tests/run_all.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python tests/run_all.py
 ```
+
+This needs Python 3.10 or later. The `.venv` folder keeps the parts away from your other Python work. On Windows, write `py` for `python3` and `.venv\Scripts\python` for `.venv/bin/python`.
 
 Each rule has a bad case that must trigger it. One test reads the code and fails if a rule has none. In December 2026 a second AI audited the code, and the code faults that held up are now tests, most of them in `tests/test_audit.py`.
 

@@ -296,8 +296,9 @@ class Evidence:
         sums = {}
         for x in self.rows:
             if x.get("file") and x.get("invoice"):
-                sums.setdefault((x["file"], str(x["invoice"])), []).append(x)
-        for (name, number), rows in sums.items():
+                sums.setdefault((self.same.get(x["file"], x["file"]), key(str(x["invoice"]))), []).append(x)  # by what the paper says, so a copy with another name adds up
+        for rows in sums.values():
+            name, number = rows[0]["file"], str(rows[0]["invoice"])
             total = sum(cents(x.get("amount"), "amount") + cents(x.get("retainage") or 0, "retainage") for x in rows)
             text = self.texts.get(name, "")
             if len(text.split()) < 8:
@@ -340,7 +341,7 @@ class Evidence:
         for x in self.rows:
             pay = x.get("payment") or {}
             if pay.get("ref") and pay.get("file"):
-                checks.setdefault((key(x.get("vendor")), key(pay["ref"]), self.hashes.get(pay["file"])), []).append(x)
+                checks.setdefault((key(x.get("vendor")), key(pay["ref"]), self.same.get(pay["file"], pay["file"])), []).append(x)
         for rows in checks.values():
             name = rows[0]["payment"]["file"]
             text = self.texts.get(name, "")

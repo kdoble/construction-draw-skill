@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 .DS_Store
+.venv/
 .proof/
 examples/**/out/
 examples/**/out_new/

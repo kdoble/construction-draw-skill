@@ -10,6 +10,7 @@ import json
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
+from posixpath import normpath
 from decimal import Decimal
 
 from engine import DrawError, cents, day, flag, money, pct_of, period_end, rate, today
@@ -331,9 +332,9 @@ def build_draw(project: dict, data: dict, history: list[dict], pay_app=None) -> 
         elif (start - d).days > 90:
             add("REVIEW", "invoice-old", f"{where} is dated {d}, more than 90 days before this period. Check the year.")
         pay = c.get("payment") or {}
-        if basis != "invoiced" and not (pay.get("ref") and pay.get("date")):
+        if c["cents"] > 0 and basis != "invoiced" and not (pay.get("ref") and pay.get("date")):  # a credit has no payment
             add("STOP", "payment-proof-missing", f"{where} has no payment reference and date. This lender funds {basis} costs.")
-        if basis == "cleared" and not pay.get("cleared"):
+        if c["cents"] > 0 and basis == "cleared" and not pay.get("cleared"):
             add("STOP", "payment-not-cleared", f"{where} has not cleared the bank.")
         if basis != "invoiced" and pay.get("ref") and not pay.get("file"):
             add("STOP", "payment-file-missing", f"{where} has a payment reference but no copy of the check, wire or bank line.")
@@ -442,11 +443,14 @@ def payment_sums(add, rows, who=key):
     checks = defaultdict(list)
     for n, x in enumerate(rows, 1):
         pay = x.get("payment") or {}
-        checks[(who(x.get("vendor")), key(pay["ref"])) if pay.get("ref") else n].append(x)
+        # Many banks write only "ACH", so two payments can have one reference. The day and the proof tell them apart
+        checks[(who(x.get("vendor")), key(pay["ref"]), str(pay.get("date")), normpath(str(pay.get("file") or ""))) if pay.get("ref") else n].append(x)
     for group in checks.values():
         typed = [None if (x.get("payment") or {}).get("amount") in (None, "") else cents(x["payment"]["amount"], f"{x.get('vendor')} payment amount") for x in group]
         given, asked = [t for t in typed if t is not None], sum(x["cents"] for x in group)
         if asked in given or all(t in (None, x["cents"]) for t, x in zip(typed, group)):
+            if len(group) > 1 and len(set(given)) == 1 and given[0] < asked:  # a part, or the whole check? The figures fit both
+                add("REVIEW", "payment-short", f"Payment {group[0]['payment'].get('ref')} to {group[0].get('vendor')} is listed for {len(group)} costs, {money(asked)} in all, and {money(given[0])} is typed for it. If that is the whole check, it is {money(asked - given[0])} short. Read the check.")
             continue
         whole_check = len(group) > 1 and len(set(given)) == 1  # typed on one line or on all: it is the total of the check
         sent = given[0] if whole_check else sum(x["cents"] if t is None else t for t, x in zip(typed, group))

@@ -272,4 +272,38 @@ class Audit(unittest.TestCase):
         self.assertEqual(r.returncode, 2, r.stdout); self.assertTrue((h / "python/thesis.txt").exists())
 
 
+    # Found by a fresh checker that ran the tool. Each fault has the honest case beside it
+    def test_a_copy_of_an_invoice_adds_up_with_the_first(self):
+        def copy(f):
+            shutil.copy(f.files / "D-102.pdf", f.files / "D-102 (1).pdf"); f.c[1]["amount"] = "4000.00"; f.c.append(dict(f.c[1], file="D-102 (1).pdf", code="210", amount="6500.00"))
+        self.assertIn(("more-than-the-paper", "STOP"), self.rules(CL, 2, copy))
+    def test_an_ordinary_summary_block_can_be_filled(self):
+        f = self.book(("B6", "=SUM(B2:B5)"), ("A8", "Loan amount"), ("A9", "Retainage"), ("B12", "=B10+B11"))
+        template.fill_book(f, {"S!B8": 5.0, "S!B9": 1.0, "S!B11": 2.0}, self.t / "o.xlsx")
+        with self.assertRaisesRegex(DrawError, "not_in_total"): template.fill_book(f, {"S!B7": 5.0}, self.t / "o.xlsx")
+        template.fill_book(f, {"S!B7": 5.0}, self.t / "o.xlsx", not_in_total=["S!B7"])
+    def test_a_cost_under_the_total_is_refused_also_after_an_empty_row(self):
+        f = self.book(("C6", "=SUM(C2:C5)"), ("D8", "=B8-C8")); m, _ = template.resolve({"cells": {"S!C8": "{cost.1.amount}"}}, {"cost.count": 1, "cost.1.amount": 5.0})
+        with self.assertRaisesRegex(DrawError, "below the total"): template.fill_book(f, m["cells"], self.t / "o.xlsx", row_amounts=m["row_amounts"])
+    def payments(self, *rows):
+        from owner import payment_sums
+        out = []; payment_sums(lambda level, rule, text: out.append((rule, level)), [{"vendor": "V", "cents": c, "payment": {"ref": r, "date": d, "file": f, **({"amount": a} if a else {})}} for c, r, d, f, a in rows]); return out
+    def test_what_is_typed_for_a_shared_check(self):
+        d = "2026-02-27"
+        for typed in (("6000", None), (None, "4000")): self.assertEqual(self.payments((600000, "1", d, "a.pdf", typed[0]), (400000, "1", d, "a.pdf", typed[1])), [("payment-short", "REVIEW")])
+        self.assertEqual(self.payments((50000, "1", d, "a.pdf", "500.00"), (50000, "1", d, "a.pdf", "500.00")), [("payment-short", "REVIEW")])
+        self.assertEqual(self.payments((600000, "1", d, "a.pdf", None), (400000, "1", d, "a.pdf", "6000")), [("payment-short", "STOP")])
+        self.assertEqual(self.payments((600000, "1", d, "a.pdf", "6000"), (400000, "1", d, "a.pdf", "4000")), [])
+        self.assertEqual(self.payments((650000, "ACH", d, "a.pdf", "7000"), (400000, "ACH", d, "b.pdf", None)), [("payment-larger", "REVIEW")])
+    def test_a_credit_needs_no_payment(self):
+        def credit(f):
+            paid(file="T-55.pdf")(f); f.c.append({"vendor": "Example Design Studio", "invoice": "CR-1", "invoice_date": "2026-02-20", "code": "200", "amount": "-500.00", "credit_for": "D-101", "file": "D-102.pdf"})
+        self.assertNotIn(("payment-proof-missing", "STOP"), self.rules(CL, 2, credit))
+    def test_two_part_payments_keep_two_waivers(self):
+        p = self.project(CL, 2); (p / "draws/01/closed.json").unlink(); Job(p, 1).close()
+        Job(p, 1).paid("Sample Builders Inc", "100000.00"); Job(p, 1).paid("Sample Builders Inc", "61500.00"); self.assertEqual(len(list((p / "draws/01/after_payment").glob("*.pdf"))), 2)
+    def test_a_checklist_box_is_not_a_promise(self):
+        f = self.t / "k.pdf"; c = canvas.Canvas(str(f)); c.drawString(120, 703, "Lead-safe certification"); c.acroForm.checkbox(name="Lead-safe certification", x=95, y=700); c.save(); template.fill_pdf(f, {"Lead-safe certification": True}, self.t / "o.pdf")
+
+
 if __name__ == "__main__": unittest.main()
