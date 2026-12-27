@@ -129,7 +129,7 @@ class Audit(unittest.TestCase):
         def star(f):
             for b in f.p["budget"]: b["code"] = "2*" if b["code"] == "200" else b["code"]
             f.c[1]["code"] = "2*"
-        with self.assertRaisesRegex(DrawError, "code"): self.rules(CL, 2, star)
+        with self.assertRaisesRegex(DrawError, "Excel reads"): self.rules(CL, 2, star)
 
     # The lender's own form
     def book(self, *rows):
