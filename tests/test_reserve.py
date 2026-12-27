@@ -32,7 +32,7 @@ class Reserve(unittest.TestCase):
         for rule, k in cases:
             with self.subTest(rule): self.assertIn(("STOP", rule), run(**k)[1])
     def test_overdraw_blocks(self):
-        self.assertTrue(any(l == "STOP" for l, _ in run(project={"reserve": {"opening_balance": "20000"}})[1]))
+        x, f = run(project={"reserve": {"opening_balance": "20000"}}, data={"lender_balance": "21010.50"}); self.assertEqual((x.closing, f), (-498950, {("STOP", "reserve-short")}))
     def test_freddie_needs_approval_not_only_a_reason(self):
         self.assertIn(("STOP", "item-not-in-schedule"), run(program="freddie", line={"code": "ZZ", "why": "broke"})[1])
     def test_second_request_same_invoice(self):

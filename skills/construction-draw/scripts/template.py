@@ -17,6 +17,7 @@ import hashlib
 import json
 import re
 import sys
+import tempfile
 import zipfile
 from decimal import Decimal
 from pathlib import Path
@@ -40,6 +41,7 @@ PERSON = re.compile(r"(?i)^\s*(name|title|name (and|&|/) title|dated?|owner|borr
 
 # PDF boxes have names such as "Architect sig", "SigDate" or "Sign[0].Printed[0]".
 SIG_BOX = re.compile(r"(?i)(?<![a-z])(?:sig|sign|signer)(?![a-z])|(?-i:(?<![A-Za-z])[Ss]ig(?=[A-Z]))|signature|\bI(?:/we)? (?:hereby )?certify that|attest|^by\d* ")
+PROMISE = re.compile(r"(?i)\bcertif(?:y|ies|ication)\b|\battest|\b(?:swear|sworn|affirm)\b|\bI(?:/we)? (?:agree|acknowledge)\b|\bunder penalt")  # a box that a person must tick
 PERSON_BOX = re.compile(r"(?i)(?<![a-z])(?:date|dated|name|title|printed|by|its)(?![a-z])")
 THING = re.compile(r"(?i)project|property|loan|bank|depository|vendor|company|address")
 
@@ -47,7 +49,7 @@ THING = re.compile(r"(?i)project|property|loan|bank|depository|vendor|company|ad
 def boxes_to_sign(form: Path, fields: dict) -> set:
     """The boxes that a person fills by hand: a signature, or a name, title or date close to one on the page."""
     says = lambda k: f"{k} {fields[k].get('/TU') or ''}"
-    hand = {k for k, v in fields.items() if v.get("/FT") == "/Sig" or (v.get("/FT") == "/Tx" and (SIGN.search(says(k)) or SIG_BOX.search(says(k))))}
+    hand = {k for k, v in fields.items() if v.get("/FT") == "/Sig" or (v.get("/FT") == "/Tx" and (SIGN.search(says(k)) or SIG_BOX.search(says(k)))) or (v.get("/FT") == "/Btn" and PROMISE.search(says(k)))}
     for page in PdfReader(str(form)).pages:
         spots, words = {}, []
         for a in page.get("/Annots") or []:
@@ -183,7 +185,7 @@ def starter(form: Path) -> dict:
 
 def resolve(mapping: dict, values: dict | None) -> tuple[dict, list[str]]:
     """Put the figures of the draw in the map. Returns the filled map, and the places where money was typed in by hand."""
-    out, typed, used = {}, [], set()
+    out, typed, used, priced = {}, [], set(), set()
 
     def one(where, v):
         if not isinstance(v, str) or not NAME.search(v):
@@ -197,6 +199,8 @@ def resolve(mapping: dict, values: dict | None) -> tuple[dict, list[str]]:
             row = re.fullmatch(r"(cost|line)\.(\d+)\.(\w+)", name)
             if row:
                 used.add((row[1], int(row[2])))
+                if row[3] in ("amount", "invoice_total"):
+                    priced.add((row[1], int(row[2])))
                 if name not in values and values.get(f"{row[1]}.count") is not None and int(row[2]) > values[f"{row[1]}.count"]:
                     return ""  # the form has more rows than this draw
             if name not in values:
@@ -216,11 +220,14 @@ def resolve(mapping: dict, values: dict | None) -> tuple[dict, list[str]]:
         lost = sorted(set(range(1, have + 1)) - rows)
         if rows and lost:
             raise DrawError(f"This draw has {have} {what}s. The map has no row for number {', '.join(map(str, lost))}. If the form has free rows, add them to the map. If it is full, ask the lender for a second page, or write \"See attached schedule\" and use {{total}}")
+        bare = sorted(n for n in rows if n <= have and (what, n) not in priced)
+        if bare:
+            raise DrawError(f"The map shows {what} {', '.join(map(str, bare))} with no amount, so the lender would see the name and not the money. Add {{{what}.{bare[0]}.amount}} beside it")
     return {**{k: v for k, v in mapping.items() if k not in out}, **out}, typed
 
 
 def summed(wb) -> dict:
-    """For each sheet, the columns that a SUM adds, as (column, first row, last row, row of the total)."""
+    """For each sheet, the columns that a SUM adds, as (column, first row, last row, row of the total, single cells that the total also names)."""
     out = {ws.title: [] for ws in wb}
     for ws in wb:
         for row in ws.iter_rows():
@@ -229,7 +236,7 @@ def summed(wb) -> dict:
                     for a in re.findall(r"(?<![!A-Za-z0-9])\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?\d+", str(c.value)):
                         c1, r1, c2, r2 = range_boundaries(a.replace("$", ""))
                         if c1 == c2 == c.column and r2 < c.row:
-                            out[ws.title].append((c1, r1, r2, c.row))
+                            out[ws.title].append((c1, r1, r2, c.row, set(re.findall(r"(?<![:A-Z0-9])[A-Z]{1,3}\d+(?![:\d])", str(c.value).upper().replace("$", "")))))
     return out
 
 
@@ -256,7 +263,7 @@ def fill_book(form: Path, cells: dict, out: Path, replace=()) -> int:
         sign = place_to_sign(ws, cell) if value != "" else ""
         if sign:
             raise DrawError(f"{ref}: this looks like a place to sign ({sign}). A person must fill it by hand.")
-        if cell.value is not None and value != "" and ref not in replace:
+        if cell.value is not None and ref not in replace:
             raise DrawError(f"{ref}: the form already has {str(cell.value)[:60]!r} there. Pick the empty cell beside it. To write over a sample value, list the cell in the map under replace")
         if isinstance(value, str) and (MONEY.match(value) or (re.fullmatch(r"\s*\$?[\d,]+\s*", value) and re.search(r"[#0]", cell.number_format or "") and cell.number_format != "General")):
             value = Decimal(cents(value, ref)) / 100  # text in a money cell is not added by the lender's formulas
@@ -266,6 +273,9 @@ def fill_book(form: Path, cells: dict, out: Path, replace=()) -> int:
             mine = [s for s in sums[sheet] if s[0] == cell.column]
             if mine and cell.row > max(s[3] for s in mine) and cell.row <= max(s[3] for s in mine) + 5:
                 raise DrawError(f"{ref}: this is below the total in row {max(s[3] for s in mine)}, so the lender's total would not count it. Use a row above the total")
+            here = [s for s in mine if s[2] < cell.row < s[3] <= s[2] + 6 and addr.upper() not in s[4]]
+            if here and not any(s[1] <= cell.row <= s[2] for s in mine):
+                raise DrawError(f"{ref}: the lender's total in row {here[0][3]} adds rows {here[0][1]} to {here[0][2]}, so it would not count this row. Use a row that it adds, or ask the lender for a form with more rows")
         want[ref] = value
     for ref, value in want.items():
         sheet, _, addr = ref.rpartition("!")
@@ -295,7 +305,7 @@ def check_room(w: PdfWriter, want: dict):
                 up = up["/Parent"].get_object() if up.get("/Parent") else None
             name = ".".join(names)
             text = want.get(name)
-            if not text or text.startswith("/"):
+            if not text:
                 continue
 
             def look(k, box=a):
@@ -364,13 +374,11 @@ def fill(form: Path, mapping: dict, out: Path, locked=False) -> int:
         raise DrawError(f'The map does not say which version of the form it was made for. Compare each place in the map with {form.name}. Then add "form_sha256": "{now}" to the map')
     if made_for and made_for != now:
         raise DrawError(f'{form.name} is not the file that this map was made for. The lender may have sent a new version, and places can move. Run template.py inspect, correct the map, then set form_sha256 to "{now}"')
-    side = out.with_name("filling_" + out.name)
-    try:
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        side = Path(tmp) / out.name
         n = fill_book(form, mapping.get("cells") or {}, side, mapping.get("replace") or ()) if group == "cells" else fill_pdf(form, mapping.get("fields") or {}, side)
         side.replace(out)
         return n
-    finally:
-        side.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

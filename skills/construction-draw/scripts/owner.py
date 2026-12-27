@@ -519,6 +519,8 @@ def check_waivers(add, required, waivers, missing="STOP"):
 
 
 def check_payment_dates(add, pay, where):
+    if pay.get("date") and pay.get("cleared") and day(pay["cleared"], f"{where} payment cleared") < day(pay["date"], f"{where} payment date"):
+        add("STOP", "cleared-before-paid", f"{where} has a payment of {pay['date']} that cleared on {pay['cleared']}. A payment cannot clear before it is made. Read the bank line.")
     for k in ("date", "cleared"):
         if pay.get(k) and day(pay[k], f"{where} payment {k}") > today():
             add("STOP", "date-in-future", f"{where} has a payment {k} of {pay[k]}. That day has not come yet.")

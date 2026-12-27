@@ -21,7 +21,7 @@ def cents(value, where="amount") -> int:
     """Parse dollars to integer cents. Refuses blanks, NaN and sub-cent values."""
     if isinstance(value, bool) or value is None:
         raise DrawError(f"{where}: missing or not a number")
-    text = str(value).strip().replace("$", "")
+    text = re.sub(r"^([(\-\s]*)\$", r"\1", str(value).strip())  # only in front: 1$2 is not 12
     if "," in text and not re.fullmatch(r"[(\-\s]*\d{1,3}(?:,\d{3})+(?:\.\d*)?[\s)]*", text):
         raise DrawError(f"{where}: {value!r} has a comma in the wrong place. Write it like 18,000.00")
     text = text.replace(",", "")
@@ -164,11 +164,20 @@ class PayApp:
         return not any(f["level"] == "STOP" for f in self.findings)
 
 
+def once(pairs, where) -> dict:
+    """JSON lets a field be written twice, and quietly keeps the last one."""
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        names = [k for k, _ in pairs]
+        raise DrawError(f"{where}: {next(k for k in names if names.count(k) > 1)!r} is written twice in the same place. Keep the right one")
+    return out
+
+
 def load(path) -> dict:
     where = "/".join(Path(path).parts[-3:])
     try:
         with open(path, encoding="utf-8-sig") as fh:
-            return json.load(fh, parse_float=Decimal)
+            return json.load(fh, parse_float=Decimal, object_pairs_hook=lambda pairs: once(pairs, where))
     except FileNotFoundError:
         raise DrawError(f"{where} is not there. Looked for {path}. Check the folder name, or write the file first. See references/data-format.md") from None
     except UnicodeDecodeError:
@@ -241,11 +250,13 @@ def check(app: PayApp, prior: PayApp | None, first: int = 1) -> list[dict]:
     if done > app.contract_to_date:
         add("STOP", "contract-overbilled", f"The work billed to date is {money(done)}. The contract to date is {money(app.contract_to_date)}. Take the credit for deleted work.")
     for x in app.lines:
-        if x.scheduled < 0 and x.completed > x.scheduled:
+        if x.scheduled < 0 and x.scheduled < x.completed <= 0:
             add("REVIEW", "credit-not-taken", f"Line {x.id} takes {money(-x.scheduled)} out of the contract, but only {money(-x.completed)} of that credit is on this application. Make sure that the deleted work is not billed on another line.")
         over = x.completed > x.scheduled if x.scheduled >= 0 else x.completed < x.scheduled
         if over:
             add("STOP", "line-overbilled", f"Line {x.id} is billed {money(x.completed)} against {money(x.scheduled)}.")
+        if x.scheduled < 0 < x.completed:
+            add("STOP", "line-overbilled", f"Line {x.id} takes {money(-x.scheduled)} out of the contract, but {money(x.completed)} is billed on it as work. A deduction is entered with a minus sign.")
         if x.stored < 0:
             add("STOP", "negative-stored", f"Line {x.id} has negative stored material.")
         if x.this_period < 0 and x.scheduled >= 0:
@@ -253,6 +264,8 @@ def check(app: PayApp, prior: PayApp | None, first: int = 1) -> list[dict]:
     period_end(add, day(app.period_to, "pay app period_to"))
     if app.payment_due < 0:
         add("STOP", "negative-payment", f"Payment due is {money(app.payment_due)}.")
+    if app.previous_certificates < 0:
+        add("STOP", "previous-certificates", f"Previous certificates are {money(app.previous_certificates)}. They are the payments before this one, so they cannot be less than zero.")
     if prior is None:
         if app.number != first:
             add("STOP", "prior-app-missing", f"Application {app.number} was built without application {app.number - 1}.")

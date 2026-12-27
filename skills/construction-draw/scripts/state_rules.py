@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from engine import DrawError, PayApp, cents, money, rate
+from engine import DrawError, PayApp, cents, day, money, rate, today
 
 STATES = set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC PR GU VI AS MP".split())
 CAPS = {
@@ -43,7 +43,7 @@ def check_retainage(project: dict, app: PayApp) -> tuple[list[dict], list[str]]:
             x, names = same[0], ", ".join(y.id for y in same)
             who = f"Line {names} holds" if len(same) == 1 else "Every line holds" if len(same) == len(app.lines) else f"Lines {names} hold"
             if x.rate_work < need[0] or x.rate_stored < need[1]:
-                ok = all(change.get(k) for k in ("approved_by", "date", "reason"))
+                ok = all(change.get(k) for k in ("approved_by", "date", "reason")) and day(change["date"], "retainage_change.date") <= today()
                 add("REVIEW" if ok else "STOP", "retainage-too-low", f"{who} {x.rate_work}% on work and {x.rate_stored}% on stored material. The loan or contract requires {need[0]}% and {need[1]}%. "
                     + (f"Approved by {change['approved_by']} on {change['date']}: {change['reason']}" if ok else "If the lender or owner approved less, or released it at the end of the job, write who approved it in retainage_change. See references/retainage.md."))
             elif x.rate_work > need[0] or x.rate_stored > need[1]:
@@ -54,13 +54,14 @@ def check_retainage(project: dict, app: PayApp) -> tuple[list[dict], list[str]]:
         signed = str(project.get("contractor", {}).get("contract_date") or "")
         if top > cap and state == "CA" and signed and signed < "2026-01-01":
             add("REVIEW", "retainage-old-contract", f"Retainage is {top}%. {cite} limits it to {cap}% for contracts from 2026-01-01. This contract is dated {signed}. Ask counsel.")
-        elif top > cap and not project.get("retainage_exception"):
-            add("STOP", "retainage-over-cap", f"Retainage is {top}%. {cite} limits it to {cap}% ({scope}). If an exception applies, write it in retainage_exception.")
+        elif top > cap:
+            why = project.get("retainage_exception")
+            add("REVIEW" if why else "STOP", "retainage-over-cap", f"Retainage is {top}%. {cite} limits it to {cap}% ({scope}). " + (f"Reason given: {why}. Ask counsel if that exception applies." if why else "If an exception applies, write it in retainage_exception."))
     elif state == "TX":
         add("REVIEW", "texas-reserved-funds", "Texas makes the owner reserve 10% for lien claimants until 30 days after completion (Prop. Code 53.101).")
     else:
         add("REVIEW", "retainage-cap-not-checked", f"The retainage limit for {state or 'this state'} was not checked. Ask counsel.")
-    if state == "TN" and app.contract_to_date >= 50_000_000:
+    if state == "TN" and app.contract_to_date >= 50_000_000 and app.retainage > 0:
         esc = project.get("contractor", {}).get("retainage_escrow") or {}
         if not esc.get("bank") or esc.get("deposited") is None:
             add("STOP", "tennessee-escrow", "Tennessee contracts of $500,000 or more need retainage in escrow. The pay application must name the bank and the amount deposited (Tenn. Code 66-34-104).")

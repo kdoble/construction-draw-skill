@@ -14,7 +14,7 @@ def home(path, **over):
     path = Path(path); (path / "forms").mkdir(parents=True, exist_ok=True)
     raw = (FIX / "hud_9250_blank.pdf").read_bytes()
     (path / "forms/HUD-9250.pdf").write_bytes(raw)
-    s = {i: {"result": "CURRENT", "why": "test", "checked": str(date.today()), "source_sha": hashlib.sha256(raw).hexdigest()} for i in forms.registry()}
+    s = {i: {"result": "CURRENT", "why": "test", "checked": str(date.today()), "source_sha": hashlib.sha256(raw).hexdigest(), "ours": forms.ours(f)} for i, f in forms.registry().items()}
     for i in s:
         s[i].update(over.get(i.replace("-", "_").replace(".", "_"), {}))
     (path / "forms_status.json").write_text(json.dumps(s)); os.environ["CONSTRUCTION_DRAW_HOME"] = str(path)

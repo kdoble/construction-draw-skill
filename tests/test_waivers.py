@@ -64,7 +64,8 @@ class Filled(unittest.TestCase):
         self.assertIn("90 days", " ".join(select("GA", "conditional", "progress", {})[1]))
         self.assertIn("60 days", " ".join(select("MS", "conditional", "progress", {})[1]))
         self.assertIn("notary", " ".join(select("TX", "conditional", "progress", {"contractor": {"contract_date": "2021-12-31"}})[1]))
-        self.assertEqual(select("TX", "conditional", "progress", {"contractor": {"contract_date": "2022-01-01"}})[1], [])
+        late = " ".join(select("TX", "conditional", "progress", {"contractor": {"contract_date": "2022-01-01"}})[1]); self.assertNotIn("notary", late); self.assertIn("Attach", late)
+        self.assertIn("claim of lien", " ".join(select("MS", "conditional", "progress", {})[1])); self.assertNotIn("claim of lien", " ".join(select("GA", "conditional", "progress", {})[1]))
         self.assertIsNone(select("MO", "unconditional", "final", {"property": {}})[0])
     def test_bad_state(self):
         with self.assertRaises(DrawError): select("Texas", "conditional", "progress", {})

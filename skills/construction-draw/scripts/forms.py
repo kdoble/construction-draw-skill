@@ -52,6 +52,12 @@ def registry() -> dict:
     return {f["id"]: f for f in json.loads((HERE / "forms.json").read_text(encoding="utf-8"))["forms"]}
 
 
+def ours(f: dict) -> str:
+    """A hash of what this tool holds for a form: its entry in the register and its words. A new version of the tool needs a new check."""
+    text = [json.dumps(f, sort_keys=True)] + [(HERE / "waivers/forms" / f"{n}.txt").read_text(encoding="utf-8") for n in f.get("files", [])]
+    return hashlib.sha256("|".join(text).encode()).hexdigest()
+
+
 def read_status() -> dict:
     p = home() / "forms_status.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
@@ -97,7 +103,8 @@ def pieces(form_text: str, size=8) -> list[str]:
     return out
 
 
-def compare(form: dict, raw: bytes) -> tuple[str, str]:
+def compare(form: dict, raw) -> tuple[str, str]:
+    """raw: the page, or a list when a person saved the form in several files."""
     kind = form["check"]
     if kind == "sha256":
         if raw[:5] != b"%PDF-":
@@ -106,7 +113,7 @@ def compare(form: dict, raw: bytes) -> tuple[str, str]:
         if got == form["sha256"]:
             return "CURRENT", "Same file as the one this skill was built on."
         return "CHANGED", "The agency has replaced the file. Read the new form and its instructions."
-    text = words(page_text(raw))
+    text = words(" ".join(page_text(x) for x in raw) if isinstance(raw, list) else page_text(raw))
     if kind == "phrases":
         gone = [p for p in form["phrases"] if words(p) not in text]
         return ("CHANGED", f"These rules are no longer on the page as written: {'; '.join(gone)}") if gone else ("CURRENT", "The rules this skill uses are still on the page.")
@@ -164,6 +171,7 @@ def check(ids=None, get=fetch, today=None) -> dict:
             blank(f["id"]).parent.mkdir(parents=True, exist_ok=True)
             blank(f["id"]).write_bytes(parts[0])
         old = status.get(f["id"], {})
+        old = old if old.get("ours") == ours(f) else {}  # a check of an older version of this tool proves nothing about this one
         if bad is not None and result != "CHANGED" and not gone_from_site(bad) and old.get("result") == "CURRENT" and 0 <= (date.fromisoformat(today) - date.fromisoformat(old["checked"])).days <= MAX_AGE:
             # No answer today does not undo a good check. The old date stays, so the 30 days still run out.
             status[f["id"]] = {**old, "why": old["why"].split(" The site did not", 1)[0] + f" The site did not answer on {today}. The check of {old['checked']} still counts, for 30 days from that date."}
@@ -176,7 +184,7 @@ def check(ids=None, get=fetch, today=None) -> dict:
             status[f["id"]] = {**old, "checked": today, "why": old["why"].split(" The site did not", 1)[0] + " The site did not give the form again on the last check."}
             continue
         fingerprint = hashlib.sha256(b"".join(p for p in parts if isinstance(p, bytes))).hexdigest() if bad is None else None
-        status[f["id"]] = {"result": result, "why": why, "checked": today, "source_sha": fingerprint}
+        status[f["id"]] = {"result": result, "why": why, "checked": today, "source_sha": fingerprint, "ours": ours(f)}
         if old.get("confirmed"):
             c = old["confirmed"]
             if bad is not None:  # the site is still down, so the confirmed copy stays in use
@@ -197,11 +205,15 @@ def gate(form_id: str, today=None) -> tuple[str, str] | None:
     name = f["name"]
     if not s:
         return "STOP", f"{name} was never checked against its official source. Run: forms.py check"
+    if s.get("ours") != ours(f):
+        return "STOP", f"{name}: this tool was updated after the last check. Run: forms.py check"
     age = (today - date.fromisoformat(s["checked"])).days
     if age > MAX_AGE or age < 0:
         return "STOP", f"{name} was last checked {s['checked']}. Run: forms.py check"
     c = s.get("confirmed")
     confirmed = c and not (f["check"] != "sha256" and s["result"] == "CHANGED") and 0 <= (today - date.fromisoformat(c["date"])).days <= CONFIRM_AGE
+    if s["result"] == "CHANGED" and confirmed:
+        return "REVIEW", f"{name}: this is a new edition, confirmed on {c['date']} by {c['by']}. The tool was built on the edition before it, and a box can have a new meaning. Compare every box on the filled form."
     if s["result"] == "CURRENT" or confirmed:
         if f.get("note"):
             return "REVIEW", f"{name}: {f['note']}"
@@ -214,7 +226,11 @@ def gate(form_id: str, today=None) -> tuple[str, str] | None:
 def by_hand(form_id: str) -> str:
     """What a person does when a script cannot read the official source."""
     f = registry()[form_id]
-    url, pdf = f.get("url") or f["urls"][0], f["check"] == "sha256"
+    web, pdf = f.get("urls") or [f["url"]], f["check"] == "sha256"
+    url, many = web[0], len(web) > 1
+    if many:
+        return (f"What to do: open each of these in a browser and save it: {' , '.join(web)} . Read them."
+                + f' Then run: forms.py confirm {form_id} --by "YOUR NAME" --source "{url}" --note "what you read" --file ' + " ".join(f'"SAVED FILE {i}"' for i in range(1, len(web) + 1)))
     return (f"What to do: open {url} in a browser. " + ("Read the form. Save the PDF." if pdf else "Read the page. Save the whole page as text or HTML.")
             + f' Then run: forms.py confirm {form_id} --by "YOUR NAME" --source "{url}" --note "what you read" --file "THE SAVED {"PDF" if pdf else "PAGE"}"')
 
@@ -239,20 +255,27 @@ def confirm(form_id, by, source, note, file=None):
         raise DrawError(f"{source} is not an official source for this form. Use the https address of the agency, the legislature or a code publisher")
     if not file:
         raise DrawError("A confirmation needs --file, the page or PDF that you saved from the official site")
-    path = Path(file).resolve()
+    paths = [Path(x).resolve() for x in ([file] if isinstance(file, (str, Path)) else file)]
     repo = HERE.resolve().parents[1]
     own = [HERE.resolve(), home().resolve()] + ([repo] if (repo / "tests/fixtures").is_dir() else [])
-    if any(path.is_relative_to(p) for p in own):
+    if any(path.is_relative_to(p) for p in own for path in paths):
         raise DrawError("That file is part of this skill, or a copy that the skill saved. It proves nothing about today. Save it again from the official site")
-    raw, now = path.read_bytes(), s[form_id]
+    raws, now = [p.read_bytes() for p in paths], s[form_id]
+    raw = raws[0]
     if now["why"].startswith(MOVED[:40]):
         raise DrawError(f"{form_id}: {MOVED}")
-    if time.time() - path.stat().st_mtime > 2 * 86400:
+    if any(time.time() - p.stat().st_mtime > 2 * 86400 for p in paths):
         raise DrawError("That file was saved more than two days ago. It cannot show what the site has today. Save it again from the official site")
-    sha = hashlib.sha256(raw).hexdigest()
+    sha = hashlib.sha256(b"".join(raws)).hexdigest()
     if f["check"] == "sha256":
         if raw[:5] != b"%PDF-":
             raise DrawError("The file is not a PDF. Save the official form itself")
+        try:
+            pages = len(PdfReader(io.BytesIO(raw)).pages)
+        except Exception:  # any failure means that a person could not have read it either
+            pages = 0
+        if not pages:
+            raise DrawError("That PDF cannot be opened. Save it again from the official site")
         if now["result"] == "CHANGED" and sha != now.get("source_sha"):
             raise DrawError("This is not the new form that the agency posts now. Save that one, read it, then confirm")
         if now["result"] == "CANNOT TELL":
@@ -264,16 +287,16 @@ def confirm(form_id, by, source, note, file=None):
     else:
         if now["result"] == "CHANGED":
             raise DrawError(f"{form_id}: the official page changed. {now['why']} A confirmation cannot clear it. Correct the skill, then check again")
-        result, why = compare(f, raw)
+        result, why = compare(f, raws)
         if result != "CURRENT":
             # Newer evidence against an earlier confirmation. The form is blocked until a page matches again.
             now.pop("confirmed", None)
             now.update(result="CANNOT TELL", why=f"A page saved on {date.today()} does not match this skill. {why}")
             write_status(s)
             raise DrawError(f"{form_id}: {why}")
-        page = words(page_text(raw))
-        ours = Counter(w for n in f.get("files", []) for w in words((HERE / "waivers/forms" / f"{n}.txt").read_text(encoding="utf-8")).split())
-        if sum((Counter(page.split()) - ours).values()) < 100:
+        page = words(" ".join(page_text(x) for x in raws))
+        known = Counter(w for n in f.get("files", []) for w in words((HERE / "waivers/forms" / f"{n}.txt").read_text(encoding="utf-8")).split())
+        if sum((Counter(page.split()) - known).values()) < 100:
             raise DrawError("The file holds only the form words. Save the whole page of the law from the official site")
         state = form_id.removeprefix("WAIVER-")
         built = Counter(w for p in (HERE / "waivers/source").glob(f"{state}_*.txt") for w in words(p.read_text(encoding="utf-8")).split())
@@ -290,7 +313,7 @@ def fresh(r: dict) -> bool:
 
 def summary(rows: dict) -> str:
     """One plain answer after the list."""
-    other = {i: r for i, r in rows.items() if r["result"] != "CURRENT" and not r.get("confirmed")}
+    other = [i for i in rows if (gate(i) or ("",))[0] == "STOP"]
     text = f"RESULT: {len(rows) - len(other)} of {len(rows)} are current or confirmed."
     if other:
         text += (" Not proven: " + ", ".join(other) + ". This matters only if your project uses that state or form. If it does, the package stays blocked, and the message there gives the steps.")
@@ -325,7 +348,7 @@ def main(argv):
     c = sub.add_parser("confirm"); c.add_argument("id")
     for x in ("--by", "--source", "--note"):
         c.add_argument(x, required=True)
-    c.add_argument("--file")
+    c.add_argument("--file", nargs="+")
     o = a.parse_args(argv)
     try:
         if o.cmd == "get":
@@ -344,7 +367,7 @@ def main(argv):
                 print(f"{'NOT CHECKED':12} {i:16} {registry()[i]['name']}")
         if o.cmd == "check":
             print("\n" + summary(rows))
-        return 0 if rows and all(r["result"] == "CURRENT" for r in rows.values()) else 1
+        return 0 if rows and not any((gate(i) or ("",))[0] == "STOP" for i in rows) else 1
     except (DrawError, OSError, ValueError) as e:
         print(f"STOP: {e}", file=sys.stderr)
         return 2

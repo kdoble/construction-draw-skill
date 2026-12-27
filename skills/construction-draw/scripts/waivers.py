@@ -65,6 +65,8 @@ def select(state: str, kind: str, scope: str, project: dict) -> tuple[str | None
     if state == "TX":
         date = str(project.get("contractor", {}).get("contract_date") or "")
         note = [] if date >= "2022-01-01" else ["Texas: an original contract signed before 2022 needs a notary. The contract date is " + (date or "not given") + "."]
+        if scope == "progress":
+            note.append("Texas: the form speaks of the attached statement or payment request. Attach the invoice or the pay application to it.")
         return f"TX_{kind}_{scope}", note
     if state == "MI":
         return f"MI_{'partial' if scope == 'progress' else 'full'}_{kind}", ["Michigan: circle 'does' or 'does not' by hand."] if scope == "progress" else []
@@ -74,8 +76,9 @@ def select(state: str, kind: str, scope: str, project: dict) -> tuple[str | None
         return ("UT_conditional_progress" if scope == "progress" else "UT_final"), ["Utah has no unconditional form. This one takes effect when the check clears."] if kind == "unconditional" else []
     if state in ("GA", "MS"):
         days, treats, extra = (90, "the lien rights as given up", "The form needs a witness and seal.") if state == "GA" else (60, "this amount as paid", "The form needs a notary.")
+        act = "file an affidavit of nonpayment first" if state == "GA" else "act first. The form names an affidavit of nonpayment or a claim of lien. Ask counsel which one Miss. Code 85-7-419 requires, and who must get a copy"
         return f"{state}_{'interim' if scope == 'progress' else 'final'}_waiver", [
-            f"{state}: {days} days after signing, the law treats {treats}, even if no money came. An unpaid signer must file an affidavit of nonpayment first. {extra}"]
+            f"{state}: {days} days after signing, the law treats {treats}, even if no money came. An unpaid signer must {act}. {extra}"]
     if state == "WY":
         return "WY_lien_waiver", ["Wyoming: the form needs a notary, and its official text contradicts itself on bounced payments. Ask counsel."] + ([HOLD] if kind == "conditional" else [])
     if state == "MA" and scope == "progress":

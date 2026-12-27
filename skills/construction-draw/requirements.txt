@@ -1,6 +1,11 @@
-openpyxl>=3.1
-reportlab>=4.0
-pypdf>=5.0
-pypdfium2>=4.30
-pillow>=10.0
-certifi
+certifi==2026.11.20
+charset-normalizer==3.5.3
+et-xmlfile==2.0.0
+openpyxl==3.1.5
+pillow==12.3.0 ; python_full_version < '3.11'
+pillow==13.0.0 ; python_full_version >= '3.11'
+pypdf==7.4.2
+pypdfium2==5.16.1
+reportlab==5.1.0 ; python_full_version < '3.11'
+reportlab==5.2.0 ; python_full_version >= '3.11'
+typing-extensions==4.16.0 ; python_full_version < '3.11'

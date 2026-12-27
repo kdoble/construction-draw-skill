@@ -43,6 +43,9 @@ def main():
         if not python:
             print("STOP: this computer has no Python 3.10 or later.\nGet it from https://www.python.org/downloads/ and install it. Then run this again.")
             return 2
+        if os.path.isdir(folder) and os.listdir(folder) and not os.path.exists(os.path.join(folder, "pyvenv.cfg")):
+            print("STOP: %s has files that this tool did not make. Move them, or set CONSTRUCTION_DRAW_HOME to another folder. Then run this again." % folder)
+            return 2
         print("1 of 3. Making a private Python in %s" % folder)
         if subprocess.call([python, "-m", "venv", "--clear", folder]):
             print("STOP: the private Python could not be made. On Ubuntu or Debian, install python3-venv first. Then run this again.")

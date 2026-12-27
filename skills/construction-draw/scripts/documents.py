@@ -515,6 +515,21 @@ def flatten(src: Path, out: Path) -> Path:
     return out
 
 
+RUNS = {"/JavaScript", "/Launch", "/SubmitForm", "/ImportData", "/GoToR", "/GoToE", "/RichMediaExecute"}
+
+
+def quiet(page):
+    """A paper from outside can carry a script. Take out what runs. What the page shows stays."""
+    page.pop("/AA", None)
+    for a in page.get("/Annots") or []:
+        a = a.get_object()
+        a.pop("/AA", None)
+        act = a.get("/A")
+        if act is not None and (act.get_object().get("/S") in RUNS or act.get_object().get("/Next") is not None):
+            a.pop("/A")
+    return page
+
+
 def merge(path: Path, parts: list[tuple[str, Path]]):
     """One PDF with a bookmark per document. Refuses anything it cannot include."""
     out = PdfWriter()
@@ -535,7 +550,7 @@ def merge(path: Path, parts: list[tuple[str, Path]]):
                 raise DrawError(f"{src.name}: this PDF cannot be opened ({type(exc).__name__}).") from None
             start = len(out.pages)
             for p in pages:
-                out.add_page(p)
+                out.add_page(quiet(p))
             out.add_outline_item(title, start)
     with open(path, "wb") as fh:
         out.write(fh)

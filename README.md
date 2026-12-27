@@ -77,13 +77,13 @@ The first time, the AI sets up the tool and checks every form. Then it reads you
 
 ## The forms stay current
 
-At setup, and every 30 days, the tool compares its forms with the official pages: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If a source changed, or was not checked in 30 days, the tool blocks a package that uses it.
+At setup, and again when 30 days have passed, the tool compares its forms with the official pages: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If the words that the tool uses are no longer there, or were not checked in 30 days, the tool blocks a package that uses them. It looks for its own words. A new sentence beside them can go unseen.
 
 Some sites do not let a program read them. Georgia and Mississippi are often like that. If you work there, the tool asks you to save the page from your browser. It then compares that page with its own copy. The page must be newly saved, and it counts for 30 days. If a form is gone from its official address, the tool blocks it until the new address is found. For those two states, the source is the code published by Justia.
 
 ## Try it on made-up papers
 
-The examples are made up. No real people, companies or properties. Download [this repo](https://github.com/kdoble/construction-draw-skill), then:
+The examples are made up. No real people, companies or properties. Download [this repo](https://github.com/kdoble/construction-draw-skill), open a terminal in its folder, then run these. On Windows, write `py` for `python3`.
 
 ```
 python3 skills/construction-draw/scripts/install.py
@@ -124,10 +124,11 @@ python3 skills/construction-draw/scripts/draw.py build examples/construction-loa
 - **It finds accidents, not fraud.** A person who sets out to rebuild every record can fool it. It also believes what is typed in a reason or an approval.
 - It believes the loan terms that you enter for the first draw. After that, a change needs a lender approval on record.
 - If you start in the middle of a job, it can find an old invoice only when you list it.
-- Twelve states have required waiver forms here: AZ, CA, FL, GA, MA, MI, MO, MS, NV, TX, UT and WY. Other states get a general form, marked as general.
+- Twelve states have a waiver form in their own law, and the tool uses it: AZ, CA, FL, GA, MA, MI, MO, MS, NV, TX, UT and WY. How strict each state is differs, and Missouri covers only a final residential waiver. Other cases get a general form, marked as general.
 - Retainage limits are tested in ten states, and Texas is shown for review. They come from one review in December 2026. The 30 day check does not cover them.
 - HUD-9250 is filled for you. On other official and lender forms, the AI picks the boxes, so check them.
-- The version check compares words. It does not tell you what a change means.
+- The version check compares words. It does not tell you what a change means. For the three rule pages it compares only the sentences that the tool relies on.
+- A lender's own Excel form can hold macros. The tool keeps them and does not run them. Use only a form that came from your lender.
 - It does not track waivers from subcontractors.
 
 ## Your files
@@ -139,11 +140,11 @@ LibreOffice is optional and free. With it, the tool works out the Excel file a s
 ## Tests
 
 ```
-pip install -r requirements.txt
+python3 -m pip install -r requirements.txt
 python3 tests/run_all.py
 ```
 
-Each rule has a bad case that must trigger it. One test reads the code and fails if a rule has none.
+Each rule has a bad case that must trigger it. One test reads the code and fails if a rule has none. In December 2026 a second AI audited the code, and the code faults that held up are now tests, most of them in `tests/test_audit.py`.
 
 ## Who made this
 
@@ -151,4 +152,4 @@ Ken Doble, who buys and runs apartments.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Government forms and statutes are public. The HUD-9250 blank in `tests/fixtures` is for tests only.
+MIT, for the code and the documents written for this repo. See [LICENSE](LICENSE). The waiver wording comes from state statutes, and the HUD-9250 blank in `tests/fixtures` comes from HUD and is for tests only. The license does not claim either one. No Freddie Mac, Fannie Mae or AIA form is in this repo. Setup downloads the public HUD and Freddie Mac forms to your computer.

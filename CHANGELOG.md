@@ -5,6 +5,17 @@
 - README rewritten, with pages from the sample packages
 - A test compares the output, counts and image files named in the README with the real ones
 - SECURITY.md names both scripts that use the network
+- After an outside audit:
+  - A lender's workbook with an Excel error makes the whole package a DRAFT. Before, the package could look clean
+  - A draw whose last build was a DRAFT cannot be closed
+  - One check, one waiver or one bid cannot be counted twice
+  - An amount in a row that the lender's total does not add is refused. So is a map that would erase a cell or leave out the amounts
+  - A box that certifies something is never ticked
+  - A deduction billed as work, earlier certificates below zero, and an amount such as 1$2 are refused
+  - The loan date and the repair deadlines are loan terms. A starting point cannot hide a closed draw
+  - A new version of the tool, or a new edition of a form, needs a new look
+  - Scripts in a PDF are taken out of the package
+  - The parts have fixed versions
 
 ## 1.0.0
 

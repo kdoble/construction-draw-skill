@@ -9,8 +9,9 @@ T = (R / "README.md").read_text(encoding="utf-8")
 
 class Readme(unittest.TestCase):
     def test_quoted_output_is_real(self):
-        home(Path(tempfile.mkdtemp()) / "h")
+        t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); home(Path(t.name) / "h")
         r = subprocess.run([sys.executable, str(R / "skills/construction-draw/scripts/draw.py"), "check", str(R / "examples/broken-draw"), "2"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1, "a draw with STOP items must not end like a clean one")
         said = [x for x in T.splitlines() if x.startswith("STOP   ") or re.match(r"\d+ STOP, ", x)]
         self.assertGreaterEqual(len(said), 4)
         for x in said: self.assertIn(x, r.stdout.splitlines())
