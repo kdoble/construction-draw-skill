@@ -28,13 +28,16 @@ def missing():
 
 
 def go():
-    lack = missing()
-    if not lack:
-        return
-    mine = own_python()
+    lack, mine = missing(), own_python()
     script = os.path.abspath(sys.argv[0]) if sys.argv and sys.argv[0] else ""
+    inside = os.path.realpath(sys.prefix) == os.path.realpath(os.path.join(home(), "python"))
+    if not lack and (inside or not os.path.exists(mine) or os.path.dirname(script) != HERE):
+        return
+    # The private Python has the versions that were tested, so it goes first
     if os.path.exists(mine) and os.path.dirname(script) == HERE and not os.environ.get("CONSTRUCTION_DRAW_READY"):
         sys.exit(subprocess.call([mine, script] + sys.argv[1:], env=dict(os.environ, CONSTRUCTION_DRAW_READY="1")))
+    if not lack:
+        return
     sys.stderr.write('SETUP NEEDED: missing %s.\nRun this once, then try again:\n  python3 "%s"\n' % (lack, os.path.join(HERE, "install.py")))
     sys.exit(2)
 

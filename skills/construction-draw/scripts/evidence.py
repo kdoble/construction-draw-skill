@@ -229,13 +229,11 @@ class Evidence:
                 self.add("STOP", "waiver-file-wrong", f"The same file is used as a signed waiver and as something else: {names}.")
             elif len(roles) > 1 or len(vendors) > 1 or (roles <= {"waiver", "photo", "bid"} and len(uses) > 1):
                 self.add("REVIEW", "file-used-twice", f"One file is used for: {names}. Make sure that it shows each one.")
-        bids, waivers = {}, set()
-        for role, _, name, _ in self.named:
-            if role == "bid" and name in self.hashes:
-                bids.setdefault(self.same.get(name, self.hashes[name]), set()).add(self.find(name))
-        for copies in bids.values():
-            if len(copies) > 1:
-                self.add("STOP", "hud-three-bids", f"{', '.join(sorted(p.name for p in copies))} are copies of one paper. HUD asks for three different bids (Handbook 4350.1, 4-15).")
+        waivers = set()
+        for n, x in enumerate(self.rows, 1):  # each advance needs three different papers. Two advances can share a paper
+            names = [str(b["file"]) for b in x.get("bids") or [] if isinstance(b, dict) and str(b.get("file")) in self.hashes] if x.get("advance") is True else []
+            if len(names) >= 3 and len({self.same.get(b, self.hashes[b]) for b in names}) < 3:
+                self.add("STOP", "hud-three-bids", f"line {n}: {', '.join(names)} are not three different papers. HUD asks for three bids (Handbook 4350.1, 4-15).")
         for w in self.data.get("waivers", []):
             if w.get("file") in self.hashes:
                 one = (self.same.get(w["file"], self.hashes[w["file"]]), key(w.get("vendor")), w.get("kind"), w.get("for"))
@@ -342,15 +340,16 @@ class Evidence:
         for x in self.rows:
             pay = x.get("payment") or {}
             if pay.get("ref") and pay.get("file"):
-                checks.setdefault((key(x.get("vendor")), key(pay["ref"]), pay["file"]), []).append(x)
-        for (_, _, name), rows in checks.items():
+                checks.setdefault((key(x.get("vendor")), key(pay["ref"]), self.hashes.get(pay["file"])), []).append(x)
+        for rows in checks.values():
+            name = rows[0]["payment"]["file"]
             text = self.texts.get(name, "")
             asked = sum(cents(x.get("amount"), "amount") for x in rows)
             whole = max(cents(x["payment"].get("amount") or 0, "payment amount") for x in rows)
             if len(rows) < 2 or len(text.split()) < 8 or asked in figures(text) or (whole >= asked and whole in figures(text)):
                 continue
             top, why = largest(text), next((x["paper_reason"] for x in rows if x.get("paper_reason")), None)
-            self.add("STOP" if top is not None and top < asked and not why else "REVIEW", "payment-short", f"Payment {rows[0]['payment']['ref']} to {rows[0].get('vendor')} is the proof for {len(rows)} costs, {money(asked)} in all. {name} does not show that amount" + (f". The largest amount on it is {money(top)}" if top is not None else "") + "." + (f" Reason given: {why}" if why else " One check cannot pay the same money twice."))
+            self.add("REVIEW" if why else "STOP", "payment-short", f"Payment {rows[0]['payment']['ref']} to {rows[0].get('vendor')} is the proof for {len(rows)} costs, {money(asked)} in all. {name} does not show that amount" + (f". The largest amount on it is {money(top)}" if top is not None else "") + "." + (f" Reason given: {why}" if why else " One check cannot pay the same money twice."))
         told = self.data.get("lender_balance_file")
         if told and self.data.get("lender_balance") is not None and len(self.texts.get(told, "").split()) >= 5:
             shown = cents(self.data["lender_balance"], "lender_balance")

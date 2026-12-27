@@ -18,7 +18,7 @@ PROJECT = {
     "type": "t", "name": "t", "address": "t", "borrower": "t", "owner": "t", "lender": "t", "loan_number": "t", "architect": "t",
     "property": {"city": "t", "county": "t", "state": "t", "legal": "t", "residential": "b"},
     "contractor": {**PARTY, "contract_date": "d", "final": "b", "retainage_escrow": {"bank": "t", "deposited": "m"}},
-    "vendors": [{**PARTY, "w9": "b", "coi_expires": "d", "lien_rights": "b", "related_party": "b", "final": "b"}],
+    "vendors": [{**PARTY, "w9": "b", "coi_expires": "d", "lien_rights": "b", "related_party": "b", "final": "b", "final_reason": "s"}],
     "required_documents": [{"name": "t", "clause": "t", "draws": ["i"]}], "official_forms": ["t"], "lender_forms": [{"form": "t", "map": "t"}], "terms_change": WHO, "photos_required": "b",
     "starting_point": {"draw": "i", "period_to": "d", "equity": "m", "loan": "m", "drawn": [{"code": "t", "amount": "m"}], "invoices": [{"vendor": "t", "invoice": "t", "amount": "m"}], "source": "t"},
     # construction and contractor

@@ -51,7 +51,7 @@ def boxes_to_sign(form: Path, fields: dict) -> set:
     says = lambda k: f"{k} {fields[k].get('/TU') or ''}"
     hand = {k for k, v in fields.items() if v.get("/FT") == "/Sig" or (v.get("/FT") == "/Tx" and (SIGN.search(says(k)) or SIG_BOX.search(says(k)))) or (v.get("/FT") == "/Btn" and PROMISE.search(says(k)))}
     for page in PdfReader(str(form)).pages:
-        spots, words = {}, []
+        spots, words, ticks, said = {}, [], {}, []
         for a in page.get("/Annots") or []:
             a = a.get_object()
             up, names = a, []
@@ -61,11 +61,21 @@ def boxes_to_sign(form: Path, fields: dict) -> set:
                 up = up["/Parent"].get_object() if up.get("/Parent") else None
             if a.get("/Rect") and fields.get(".".join(names), {}).get("/FT") in ("/Tx", "/Sig"):
                 spots[".".join(names)] = [float(v) for v in a["/Rect"]]
+            elif a.get("/Rect") and fields.get(".".join(names), {}).get("/FT") == "/Btn":
+                ticks[".".join(names)] = [float(v) for v in a["/Rect"]]
 
         def text(t, cm, tm, font, size):
+            if t.strip():
+                said.append((tm[4] * cm[0] + tm[5] * cm[2] + cm[4], tm[4] * cm[1] + tm[5] * cm[3] + cm[5], t.strip()))
             if t.strip() and len(t.strip()) < 60:
                 words.append((tm[4] * cm[0] + tm[5] * cm[2] + cm[4], tm[4] * cm[1] + tm[5] * cm[3] + cm[5], t.strip()))
         page.extract_text(visitor_text=text)
+        for k, (x0, y0, x1, y1) in ticks.items():  # a box beside "I certify" is a promise, whatever its name is
+            line = [(x, t) for x, y, t in said if y0 - 6 <= y <= y1 + 4]
+            right = min(((x, t) for x, t in line if x >= x0), default=(0, ""))[1]
+            left = max(((x, t) for x, t in line if x < x0), default=(0, ""))[1]
+            if PROMISE.search(right or left):
+                hand.add(k)
         person = {k for k in spots if PERSON_BOX.search(k) and not THING.search(k)}
         for k, (x0, y0, x1, y1) in spots.items():
             left = max(((x, t) for x, y, t in words if x < x0 and y0 - 6 <= y <= y1), default=(0, ""))[1]
@@ -185,7 +195,7 @@ def starter(form: Path) -> dict:
 
 def resolve(mapping: dict, values: dict | None) -> tuple[dict, list[str]]:
     """Put the figures of the draw in the map. Returns the filled map, and the places where money was typed in by hand."""
-    out, typed, used, priced = {}, [], set(), set()
+    out, typed, used, priced, group = {}, [], set(), set(), ""
 
     def one(where, v):
         if not isinstance(v, str) or not NAME.search(v):
@@ -198,9 +208,9 @@ def resolve(mapping: dict, values: dict | None) -> tuple[dict, list[str]]:
         def get(name):
             row = re.fullmatch(r"(cost|line)\.(\d+)\.(\w+)", name)
             if row:
-                used.add((row[1], int(row[2])))
+                used.add((group, row[1], int(row[2])))
                 if row[3] in ("amount", "invoice_total"):
-                    priced.add((row[1], int(row[2])))
+                    priced.add((group, row[1], int(row[2])))
                 if name not in values and values.get(f"{row[1]}.count") is not None and int(row[2]) > values[f"{row[1]}.count"]:
                     return ""  # the form has more rows than this draw
             if name not in values:
@@ -214,13 +224,13 @@ def resolve(mapping: dict, values: dict | None) -> tuple[dict, list[str]]:
     for group in ("cells", "fields"):
         if mapping.get(group):
             out[group] = {k: one(k, v) for k, v in mapping[group].items()}
-    for what in ("cost", "line"):
-        rows = {n for w, n in used if w == what}
+    for group, what in ((g, w) for g in out for w in ("cost", "line")):
+        rows = {n for g, w, n in used if (g, w) == (group, what)}
         have = (values or {}).get(f"{what}.count") or 0
         lost = sorted(set(range(1, have + 1)) - rows)
         if rows and lost:
             raise DrawError(f"This draw has {have} {what}s. The map has no row for number {', '.join(map(str, lost))}. If the form has free rows, add them to the map. If it is full, ask the lender for a second page, or write \"See attached schedule\" and use {{total}}")
-        bare = sorted(n for n in rows if n <= have and (what, n) not in priced)
+        bare = sorted(n for n in rows if n <= have and (group, what, n) not in priced)
         if bare:
             raise DrawError(f"The map shows {what} {', '.join(map(str, bare))} with no amount, so the lender would see the name and not the money. Add {{{what}.{bare[0]}.amount}} beside it")
     return {**{k: v for k, v in mapping.items() if k not in out}, **out}, typed
@@ -273,7 +283,8 @@ def fill_book(form: Path, cells: dict, out: Path, replace=()) -> int:
             mine = [s for s in sums[sheet] if s[0] == cell.column]
             if mine and cell.row > max(s[3] for s in mine) and cell.row <= max(s[3] for s in mine) + 5:
                 raise DrawError(f"{ref}: this is below the total in row {max(s[3] for s in mine)}, so the lender's total would not count it. Use a row above the total")
-            here = [s for s in mine if s[2] < cell.row < s[3] <= s[2] + 6 and addr.upper() not in s[4]]
+            near = lambda s: s[3] <= s[2] + 6 or all(f"{sheet}!{cell.column_letter}{r}" in cells for r in range(s[2] + 1, cell.row))  # right under the rows that it adds
+            here = [s for s in mine if s[2] < cell.row < s[3] and addr.upper() not in s[4] and near(s)]
             if here and not any(s[1] <= cell.row <= s[2] for s in mine):
                 raise DrawError(f"{ref}: the lender's total in row {here[0][3]} adds rows {here[0][1]} to {here[0][2]}, so it would not count this row. Use a row that it adds, or ask the lender for a form with more rows")
         want[ref] = value

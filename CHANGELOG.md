@@ -13,7 +13,9 @@
   - A box that certifies something is never ticked
   - A deduction billed as work, earlier certificates below zero, and an amount such as 1$2 are refused
   - The loan date and the repair deadlines are loan terms. A starting point cannot hide a closed draw
-  - A new version of the tool, or a new edition of a form, needs a new look
+  - If this repo changes a form or its entry in the register, the form needs a new check. A new edition of HUD-9250 with other boxes is not filled
+  - Fannie Mae: a small invoice must be paid too. The size only decides which papers are needed
+  - A final waiver is stopped while earlier retainage is not explained in `final_reason`
   - Scripts in a PDF are taken out of the package
   - The parts have fixed versions
 

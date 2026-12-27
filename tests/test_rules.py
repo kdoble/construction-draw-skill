@@ -452,6 +452,7 @@ CASES = [
     ("lender-form-not-filled", S, CL, 2, spoil("map", cells={"Request!B8": "{no.such.name}"})),
     ("lender-form-not-filled", S, CL, 2, spoil("map", cells={"Request!B10": "Jane Sample"})),
     # found by the outside audit. More of them are in test_audit.py
+    ("negative-retainage", S, CL, 2, lambda f: ([x.update(retainage_work=0, retainage_stored=0) for x in f.a["lines"]], f.a["lines"].append({"id": "CO3", "description": "deduct", "scheduled": "-10000.00", "previous": "0", "this_period": "-10000.00", "stored": "0", "change_order": True, "retainage_work": 5}), f.a["change_orders"].append({"number": 3, "description": "deduct", "amount": "-10000.00", "status": "approved", "approved_by": "O", "date": "2026-02-11"}))),
     ("cleared-before-paid", S, FN, 2, lambda f: f.c[0]["payment"].update(date="2026-06-12", cleared="2026-06-02")),
     ("waiver-listed-twice", S, CL, 2, lambda f: f.d["waivers"].append(dict(f.d["waivers"][0]))),
     ("paper-too-long", R, CL, 2, lambda f: long_pdf(f.files / "D-102.pdf", "Example Design Studio invoice D-102 total 6,500.00 for design work")),

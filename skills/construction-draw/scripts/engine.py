@@ -209,7 +209,7 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
         line.rate_work, line.rate_stored, line.change_order = lw, ls, flag(raw, "change_order", f"line {lid}")
         line.retainage = pct_of(line.previous + line.this_period, lw) + pct_of(line.stored, ls)
         lines.append(line)
-    cos, approved, unsigned = 0, {}, []
+    cos, approved, unsigned, ahead = 0, {}, [], []
     for co in data.get("change_orders", []):
         status = co.get("status")
         if status not in ("approved", "pending", "rejected"):
@@ -221,6 +221,8 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
             cos, approved[number] = cos + amount, amount
             if not co.get("approved_by") or not co.get("date"):
                 unsigned.append((number, amount))
+            elif day(co["date"], f"change order {number} date") > today():
+                ahead.append((number, co["date"]))
     app = PayApp(int(data["number"]), str(day(data["period_to"], "pay app period_to")),
                  cents(data["original_contract"], "original_contract"), cos, lines,
                  cents(data.get("previous_certificates"), "previous_certificates"),
@@ -228,6 +230,7 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
     app.other_changes = list(data.get("change_orders", []))
     app.findings = check(app, prior, first)
     app.findings += [{"level": "STOP", "rule": "change-order-no-approver", "text": f"Change order {n} for {money(a)} is marked approved, but approved_by or date is empty."} for n, a in unsigned]
+    app.findings += [{"level": "STOP", "rule": "date-in-future", "text": f"Change order {n} is marked approved on {d}. That day has not come yet."} for n, d in ahead]
     return app
 
 
@@ -264,6 +267,8 @@ def check(app: PayApp, prior: PayApp | None, first: int = 1) -> list[dict]:
     period_end(add, day(app.period_to, "pay app period_to"))
     if app.payment_due < 0:
         add("STOP", "negative-payment", f"Payment due is {money(app.payment_due)}.")
+    if app.retainage < 0:
+        add("STOP", "negative-retainage", f"Retainage adds to {money(app.retainage)}, so the payment would be more than the work. A deduction and the work it came from must have the same retainage rate.")
     if app.previous_certificates < 0:
         add("STOP", "previous-certificates", f"Previous certificates are {money(app.previous_certificates)}. They are the payments before this one, so they cannot be less than zero.")
     if prior is None:
@@ -271,6 +276,13 @@ def check(app: PayApp, prior: PayApp | None, first: int = 1) -> list[dict]:
             add("STOP", "prior-app-missing", f"Application {app.number} was built without application {app.number - 1}.")
         elif first == 1 and (app.previous_certificates or any(x.previous for x in app.lines)):
             add("STOP", "first-app-has-history", "Application 1 cannot show earlier work or payments.")
+        elif first > 1 and app.number == first:
+            work = sum(x.previous for x in app.lines)
+            kept = sum(pct_of(x.previous, x.rate_work) for x in app.lines)
+            if work and not app.previous_certificates:
+                add("STOP", "previous-certificates", f"The lines show {money(work)} of earlier work, but previous certificates are 0.00, so all of it would be billed again. Copy the figure from the last application.")
+            elif app.previous_certificates != work - kept:
+                add("REVIEW", "previous-certificates", f"Previous certificates are {money(app.previous_certificates)}. The earlier work less retainage at today's rate is {money(work - kept)}. Stored material or another rate can explain it. Compare the last application.")
         return out
     if app.number != prior.number + 1:
         add("STOP", "number-sequence", f"Application {app.number} follows application {prior.number}.")

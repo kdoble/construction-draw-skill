@@ -95,7 +95,7 @@ class Audit(unittest.TestCase):
 
     def test_a_second_spelling_of_a_file_name_is_still_read(self):
         def alias(f):
-            f.c[1]["file"] = "./D-102.pdf"; f.c.append(dict(f.c[1], file="D-102.pdf", invoice="D-103", amount="9000.00"))
+            f.c[1].update(file="./D-102.pdf", amount="4000.00"); f.c.append(dict(f.c[1], file="D-102.pdf", invoice="D-103", amount="7000.00"))
         self.assertIn(("more-than-the-paper", "STOP"), self.rules(CL, 2, alias))
 
     def test_money_that_is_only_typed_in(self):
@@ -133,7 +133,7 @@ class Audit(unittest.TestCase):
 
     # The lender's own form
     def book(self, *rows):
-        f = self.t / "form.xlsx"; wb = Workbook(); ws = wb.active; ws.title = "S"
+        f = self.t / f"form{len(list(self.t.iterdir()))}.xlsx"; wb = Workbook(); ws = wb.active; ws.title = "S"
         for a, v in rows: ws[a] = v
         wb.save(f); return f
     def test_a_row_between_the_sum_and_the_total(self):
@@ -190,6 +190,86 @@ class Audit(unittest.TestCase):
     def test_equity_proof_is_silent_when_the_loan_pays_it_all(self):
         self.assertIn(("equity-proof", "REVIEW"), self.rules(CL, 2))
         self.assertNotIn(("equity-proof", "REVIEW"), self.rules(CL, 2, up("loan", equity="168000.00")))
+
+
+    # Found by the second look
+    def test_one_check_under_two_spellings_and_beside_a_balance(self):
+        def two(f):
+            paid(file="check.pdf", ref="1042")(f); one = dict(f.c[2], amount="500.00"); f.c[:] = [one, dict(one, invoice="T-56", invoice_date="2026-02-24", payment=dict(one["payment"], file="./check.pdf"))]
+            pdf("check.pdf", "Sample Bank statement check number 1042", "Paid to Placeholder Title Co on 2026-02-27", "Amount 500.00 balance after it 2,000.00")(f)
+        self.assertIn(("payment-short", "STOP"), self.rules(CL, 2, two))
+    def test_one_bid_under_three_spellings(self):
+        self.assertIn(("hud-three-bids", "STOP"), self.rules(HD, 1, lambda f: [b.update(file=n) for b, n in zip(f.c[1]["bids"], ("bid_1.pdf", "./bid_1.pdf", "../files/bid_1.pdf"))]))
+    def test_a_small_fannie_bill_must_be_paid(self):
+        small = lambda **k: self.rules(FN, 2, up("c", 0, quantity=1, unit_price="100.00", labor="0", amount="100.00", payment=None, **k))
+        self.assertIn(("payment-proof-missing", "STOP"), small()); self.assertNotIn(("payment-proof-missing", "STOP"), small(approval="joint check, servicer email of 2026-06-01"))
+    def test_opening_certificates_must_fit_the_earlier_work(self):
+        def level(paid_before):
+            a = {**json.loads(json.dumps(APP)), "number": 3, "previous_certificates": paid_before}; a["lines"][0].update(previous="80000", this_period="20000")
+            return [f["level"] for f in build_pay_app(a, None, 3).findings if f["rule"] == "previous-certificates"]
+        self.assertEqual([level("0"), level("70000"), level("76000")], [["STOP"], ["REVIEW"], []])
+    def test_an_approval_in_the_future(self):
+        a = json.loads(json.dumps(APP)); a["change_orders"] = [{"number": 1, "description": "x", "amount": "0", "status": "approved", "approved_by": "O", "date": str(date.today() + timedelta(days=5))}]
+        self.assertIn(("STOP", "date-in-future"), {(f["level"], f["rule"]) for f in build_pay_app(a).findings})
+        ok = lambda d: self.rules(FN, 2, up("acct", minimum_balance="1.00"), up("p", terms_change={"approved_by": "L", "date": str(d), "reason": "r"}))
+        self.assertIn(("terms-changed", "REVIEW"), ok(date.today())); self.assertIn(("terms-changed", "STOP"), ok(date.today() + timedelta(days=5)))
+    def test_a_waiver_after_payment_uses_the_state_of_the_closed_draw(self):
+        p = self.project(CL, 2); (p / "draws/01/closed.json").unlink(); Job(p, 1).close(); x = json.loads((p / "project.json").read_text()); Job(p, 1).paid("Example Design Studio")
+        x["property"]["state"] = "GA"; x["address"] = x["address"].replace("TN", "GA"); (p / "project.json").write_text(json.dumps(x))
+        with self.assertRaisesRegex(DrawError, "closed for a property in TN"): Job(p, 1).paid("Example Design Studio")
+    def test_a_changed_lender_map_needs_a_new_build(self):
+        p = self.project(CL, 2); job = Job(p, 2)
+        with mock.patch.object(documents, "recalculated", lambda path: None), mock.patch.object(documents, "write_workbook", lambda path, *a: Workbook().save(path) or "CHECKED"): job.build()
+        Job(p, 2).was_built(); m = p / "bank_form_map.json"; m.write_text(m.read_text() + " ")
+        with self.assertRaisesRegex(DrawError, "changed after the last build"): Job(p, 2).was_built()
+    def test_a_final_waiver_with_retainage_from_before(self):
+        def held(f):
+            one = f.dir / "draws/01/draw.json"; d = json.loads(one.read_text()); d["costs"][1].update(amount="6000.00", retainage="500.00"); d["waivers"] = [dict(w, amount="6000.00", paper_reason="test") if w["vendor"] == "Example Design Studio" else w for w in d["waivers"]]; d.pop("stated_total", None)
+            one.write_text(json.dumps(d)); (f.dir / "draws/01/closed.json").unlink(); Job(f.dir, 1).close(); next(v for v in f.p["vendors"] if v["name"] == "Example Design Studio").update(final=True)
+        self.assertIn(("final-payment-check", "STOP"), self.rules(CL, 2, held))
+        def told(f): next(v for v in f.p["vendors"] if v["name"] == "Example Design Studio").update(final_reason="500.00 paid by check 88 on 2026-02-20")
+        self.assertNotIn(("final-payment-check", "STOP"), self.rules(CL, 2, held, told))
+    def test_a_far_total_and_a_map_in_two_groups(self):
+        with self.assertRaisesRegex(DrawError, "not count"): template.fill_book(self.book(("C12", "=SUM(C2:C5)")), {"S!C6": 100.0}, self.t / "o.xlsx")
+        template.fill_book(self.book(("C20", "=SUM(C2:C5)")), {"S!C9": 100.0}, self.t / "o.xlsx")  # another part of the form
+        with self.assertRaisesRegex(DrawError, "amount"): template.resolve({"cells": {"S!A1": "{cost.1.vendor}"}, "fields": {"x": "{cost.1.amount}"}}, {"cost.count": 1, "cost.1.vendor": "V", "cost.1.amount": 5})
+    def test_a_box_with_a_plain_name_beside_a_promise(self):
+        f = self.t / "c.pdf"; c = canvas.Canvas(str(f)); c.drawString(120, 703, "I certify that the work is complete and that every bill for it was paid in full"); c.drawString(120, 603, "Reserve for replacements")
+        c.acroForm.checkbox(name="CheckBox1", x=95, y=700); c.acroForm.checkbox(name="CheckBox2", x=95, y=600); c.save()
+        with self.assertRaisesRegex(DrawError, "sign"): template.fill_pdf(f, {"CheckBox1": True}, self.t / "o.pdf")
+        template.fill_pdf(f, {"CheckBox2": True}, self.t / "o.pdf")
+    def test_an_edition_with_other_boxes_is_not_filled(self):
+        import io
+        b = io.BytesIO(); w = PdfWriter(clone_from=str(FIX / "hud_9250_blank.pdf")); w.pages[0]["/Annots"][0].get_object()[NameObject("/TU")] = TextStringObject("a new meaning"); w.write(b)
+        f = self.t / "new.pdf"; f.write_bytes(b.getvalue()); forms.check(["HUD-9250"], get=lambda u: b.getvalue())
+        with self.assertRaisesRegex(DrawError, "other boxes"): forms.confirm("HUD-9250", "A", "https://www.hud.gov/9250.pdf", "read", str(f))
+        same = self.t / "same.pdf"; raw = (FIX / "hud_9250_blank.pdf").read_bytes() + b"\n% again"; same.write_bytes(raw); forms.check(["HUD-9250"], get=lambda u: raw)
+        forms.confirm("HUD-9250", "A", "https://www.hud.gov/9250.pdf", "read", str(same)); self.assertEqual(forms.gate("HUD-9250")[0], "REVIEW")
+    def test_california_forms_saved_by_hand(self):
+        def down(u): raise OSError("down")
+        s = forms.read_status(); s.pop("WAIVER-CA"); forms.write_status(s); forms.check(["WAIVER-CA"], get=down); f = forms.registry()["WAIVER-CA"]; saved = []
+        from reportlab.platypus import Paragraph, SimpleDocTemplate
+        from reportlab.lib.styles import getSampleStyleSheet
+        for n in f["files"]:
+            at = self.t / f"{n}.pdf"; import re
+            SimpleDocTemplate(str(at)).build([Paragraph(re.sub(r"\{\w+\}", " ____ ", x), getSampleStyleSheet()["Normal"]) for x in (forms.HERE / "waivers/forms" / f"{n}.txt").read_text().splitlines()]); saved.append(str(at))
+        forms.confirm("WAIVER-CA", "A", f["urls"][0], "read", saved); self.assertIsNone(forms.gate("WAIVER-CA"))
+        with self.assertRaises(DrawError): forms.confirm("WAIVER-CA", "A", f["urls"][0], "read", saved[:3])
+    def test_every_state_limit_works(self):
+        from state_rules import CAPS
+        for state, (cap, _, _) in CAPS.items():
+            for pct, want in ((cap, False), (cap + 1, True)):
+                a = json.loads(json.dumps(APP)); a["retainage"] = {"work": pct, "stored": pct}
+                with self.subTest(state=state, pct=pct): self.assertEqual(want, "retainage-over-cap" in {f["rule"] for f in check_retainage({"property": {"state": state}, "retainage_required": {"work": pct, "stored": pct}}, build_pay_app(a))[0]})
+    def test_california_forms_keep_every_blank(self):
+        for n in forms.registry()["WAIVER-CA"]["files"]:
+            text = (forms.HERE / "waivers/forms" / f"{n}.txt").read_text()
+            for k in ("{claimant}", "{customer}", "{location}", "{owner}", "{sign_name}", "{sign_title}", "{sign_date}", *(["{through}"] if "progress" in n else []), *(["{amount}", "{check_from}"] if n.startswith("CA_cond") else [])):
+                with self.subTest(form=n, blank=k): self.assertIn(k, text)
+    def test_a_setup_folder_of_somebody_else(self):
+        h = self.t / "h3"; (h / "python").mkdir(parents=True); (h / "python/pyvenv.cfg").write_text("version = 3.8"); (h / "python/thesis.txt").write_text("keep")
+        r = subprocess.run([sys.executable, str(SCRIPTS / "install.py")], env={**os.environ, "CONSTRUCTION_DRAW_HOME": str(h), "PATH": ""}, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2, r.stdout); self.assertTrue((h / "python/thesis.txt").exists())
 
 
 if __name__ == "__main__": unittest.main()

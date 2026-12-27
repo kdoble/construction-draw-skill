@@ -5,10 +5,8 @@ from helpers import FIX, forms, home
 from engine import DrawError
 
 def sheet(word):
-    """A small real PDF. The same word gives the same bytes."""
-    import io
-    from reportlab.pdfgen import canvas
-    b = io.BytesIO(); c = canvas.Canvas(b, invariant=1); c.drawString(60, 700, word); c.save(); return b.getvalue()
+    """The agency posts the form again: the same boxes, but another file."""
+    return (FIX / "hud_9250_blank.pdf").read_bytes() + f"\n% {word}".encode()
 
 def law(form_id):
     f = forms.registry()[form_id]

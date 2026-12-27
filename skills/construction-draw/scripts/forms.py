@@ -103,6 +103,17 @@ def pieces(form_text: str, size=8) -> list[str]:
     return out
 
 
+def boxes(raw: bytes) -> str:
+    """A hash of every box on a PDF form: its name, kind, help text and place. The words on the page count too, because they give a box its meaning."""
+    r, out = PdfReader(io.BytesIO(raw)), []
+    for n, page in enumerate(r.pages):
+        out.append(words(page.extract_text() or ""))
+        for a in page.get("/Annots") or []:
+            a = a.get_object()
+            out.append([n, str(a.get("/T")), str(a.get("/FT")), str(a.get("/TU")), [round(float(v)) for v in a.get("/Rect") or []]])
+    return hashlib.sha256(json.dumps(out).encode()).hexdigest()
+
+
 def compare(form: dict, raw) -> tuple[str, str]:
     """raw: the page, or a list when a person saved the form in several files."""
     kind = form["check"]
@@ -278,6 +289,8 @@ def confirm(form_id, by, source, note, file=None):
             raise DrawError("That PDF cannot be opened. Save it again from the official site")
         if now["result"] == "CHANGED" and sha != now.get("source_sha"):
             raise DrawError("This is not the new form that the agency posts now. Save that one, read it, then confirm")
+        if now["result"] == "CHANGED" and f.get("boxes") and boxes(raw) != f["boxes"]:
+            raise DrawError(f"{form_id}: this edition has other boxes than the one that the tool fills by itself. A confirmation cannot clear that. Fill the new form by hand, and report it on the repo, so that the tool can be corrected")
         if now["result"] == "CANNOT TELL":
             if sha != f["sha256"]:
                 raise DrawError("The site did not answer, and this file is not the edition that the skill was built on. If the form moved, correct its url in forms.json, then check again")
@@ -296,11 +309,12 @@ def confirm(form_id, by, source, note, file=None):
             raise DrawError(f"{form_id}: {why}")
         page = words(" ".join(page_text(x) for x in raws))
         known = Counter(w for n in f.get("files", []) for w in words((HERE / "waivers/forms" / f"{n}.txt").read_text(encoding="utf-8")).split())
-        if sum((Counter(page.split()) - known).values()) < 100:
+        whole = not all(r[:5] == b"%PDF-" for r in raws) or form_id == "WAIVER-WY"  # California posts each form as a PDF of its own, with no law around it
+        if whole and sum((Counter(page.split()) - known).values()) < 100:
             raise DrawError("The file holds only the form words. Save the whole page of the law from the official site")
         state = form_id.removeprefix("WAIVER-")
         built = Counter(w for p in (HERE / "waivers/source").glob(f"{state}_*.txt") for w in words(p.read_text(encoding="utf-8")).split())
-        if sum((Counter(page.split()) - built).values()) < 40:
+        if whole and sum((Counter(page.split()) - built).values()) < 40:
             raise DrawError("The file holds only the text that this skill already has. Save the whole page of the law from the official site")
         print(why)
     now["confirmed"] = {"by": by, "source": source, "note": note, "date": str(date.today()), "source_sha": now.get("source_sha"), "file_sha": sha}
@@ -370,6 +384,9 @@ def main(argv):
         return 0 if rows and not any((gate(i) or ("",))[0] == "STOP" for i in rows) else 1
     except (DrawError, OSError, ValueError) as e:
         print(f"STOP: {e}", file=sys.stderr)
+        return 2
+    except Exception as e:  # 1 means open forms, so a crash must not end with 1
+        print(f"STOP: the form check failed ({type(e).__name__}: {e})", file=sys.stderr)
         return 2
 
 

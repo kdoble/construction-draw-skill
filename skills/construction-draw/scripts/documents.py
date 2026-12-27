@@ -208,7 +208,9 @@ def recalculated(path: Path):
 
 def store_values(path: Path, wb):
     """Write the results beside the formulas, so that a phone or a mail preview shows the totals and not blanks."""
-    side = Path(path).with_name("values_" + Path(path).name)
+    fd, side = tempfile.mkstemp(suffix=".xlsx", dir=Path(path).parent)
+    os.close(fd)
+    side = Path(side)
     with zipfile.ZipFile(path) as old:
         rels = dict(re.findall(r'Target="/?(?:xl/)?(worksheets/[^"]+)"[^>]*?Id="([^"]+)"', old.read("xl/_rels/workbook.xml.rels").decode()))
         rels.update({t: i for i, t in re.findall(r'Id="([^"]+)"[^>]*?Target="/?(?:xl/)?(worksheets/[^"]+)"', old.read("xl/_rels/workbook.xml.rels").decode())})

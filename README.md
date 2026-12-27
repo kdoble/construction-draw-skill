@@ -127,8 +127,10 @@ python3 skills/construction-draw/scripts/draw.py build examples/construction-loa
 - Twelve states have a waiver form in their own law, and the tool uses it: AZ, CA, FL, GA, MA, MI, MO, MS, NV, TX, UT and WY. How strict each state is differs, and Missouri covers only a final residential waiver. Other cases get a general form, marked as general.
 - Retainage limits are tested in ten states, and Texas is shown for review. They come from one review in December 2026. The 30 day check does not cover them.
 - HUD-9250 is filled for you. On other official and lender forms, the AI picks the boxes, so check them.
-- The version check compares words. It does not tell you what a change means. For the three rule pages it compares only the sentences that the tool relies on.
+- The version check compares words. It does not tell you what a change means. For the three rule pages it looks for a few chosen phrases, not the whole rule.
 - A lender's own Excel form can hold macros. The tool keeps them and does not run them. Use only a form that came from your lender.
+- An invoice total is compared with the largest amount on the paper. If another, larger figure is printed there, too high an amount can pass as REVIEW.
+- For a HUD advance it counts three different bids and compares prices. It does not read what each bid covers.
 - It does not track waivers from subcontractors.
 
 ## Your files

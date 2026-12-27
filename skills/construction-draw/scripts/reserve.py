@@ -231,7 +231,8 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
         if not x.get("file"):
             add(level, "invoice-file-missing", f"{x['description']}: no invoice file.{tail}")
         if not (pay.get("ref") and pay.get("date")):
-            add(level, "payment-proof-missing", f"{x['description']}: no proof of payment.{tail}" + ("" if over else " A reserve pays back money that was spent, so make sure that this bill was paid."))
+            joint = not over and x.get("approval")  # Guide 408.04J: every invoice must be paid, also a small one, unless the servicer issues a joint check
+            add("REVIEW" if joint else "STOP", "payment-proof-missing", f"{x['description']}: no proof of payment." + ("" if over else f" Reason given: {joint}" if joint else " A small bill needs no papers, but it must be paid (Guide 408.04J). Enter ref and date under payment. If the servicer agreed to a joint check, write that in approval."))
         elif not pay.get("file"):
             add(level, "payment-file-missing", f"{x['description']}: there is a payment reference, but no copy of the check, wire or bank line.{tail}")
         if (program == "fannie" and invoices[ik] > threshold) or (program != "fannie" and acct.get("lien_waivers", True) and invoices[ik] > threshold):
