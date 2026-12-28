@@ -10,3 +10,5 @@ examples/**/out_previous/
 
 examples/**/out_new_*/
 examples/**/out_archive_*/
+
+**/draws/*/delivery_*/

@@ -1,5 +1,6 @@
 """Fill the lender's own Excel or PDF form.
 
+  python3 template.py suggest FORM MAP      draft a map for review from common labels
   python3 template.py inspect FORM [MAP]      list every label, formula, empty cell or field. With MAP, write a map to start from
   python3 template.py fill FORM MAP OUT       fill it once, then read it back
 
@@ -234,6 +235,8 @@ def resolve(mapping: dict, values: dict | None) -> tuple[dict, list[str]]:
         bare = sorted(n for n in rows if n <= have and (group, what, n) not in priced)
         if bare:
             raise DrawError(f"The map shows {what} {', '.join(map(str, bare))} with no amount, so the lender would see the name and not the money. Add {{{what}.{bare[0]}.amount}} beside it")
+    if mapping.get("review_required") or mapping.get("unresolved"):
+        raise DrawError("Confirm the suggested field map first. Resolve or document each unresolved field, clear unresolved and set review_required to false.")
     return {**{k: v for k, v in mapping.items() if k not in out}, **out, "row_amounts": amounts}, typed
 
 
@@ -420,7 +423,13 @@ def fill(form: Path, mapping: dict, out: Path, locked=False) -> int:
         raise DrawError(f'{form.name} is not the file that this map was made for. The lender may have sent a new version, and places can move. Run template.py inspect, correct the map, then set form_sha256 to "{now}"')
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         side = Path(tmp) / out.name
-        n = fill_book(form, mapping.get("cells") or {}, side, mapping.get("replace") or (), mapping.get("row_amounts") or (), mapping.get("not_in_total") or ()) if group == "cells" else fill_pdf(form, mapping.get("fields") or {}, side)
+        if mapping.get("positions"):
+            from custom_forms import overlay
+            if group != "fields":
+                raise DrawError("Positions are only for static PDFs")
+            n = overlay(form, mapping, side)
+        else:
+            n = fill_book(form, mapping.get("cells") or {}, side, mapping.get("replace") or (), mapping.get("row_amounts") or (), mapping.get("not_in_total") or ()) if group == "cells" else fill_pdf(form, mapping.get("fields") or {}, side)
         side.replace(out)
         return n
 
@@ -428,7 +437,13 @@ def fill(form: Path, mapping: dict, out: Path, locked=False) -> int:
 if __name__ == "__main__":
     try:
         a = sys.argv[1:]
-        if len(a) in (2, 3) and a[0] == "inspect":
+        if (len(a) == 3 or len(a) == 4 and a[3] == "--single-reserve") and a[0] == "suggest":
+            from custom_forms import suggest
+            draft = suggest(Path(a[1]), single_reserve=len(a) == 4)
+            with open(a[2], "x", encoding="utf-8") as target:
+                json.dump(draft, target, indent=2)
+            print("Draft only. Review matching fields, blank fields and signature areas before use.")
+        elif len(a) in (2, 3) and a[0] == "inspect":
             print("\n".join(inspect(Path(a[1]))))
             if len(a) == 3:
                 if Path(a[2]).exists():

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Check, build and close construction draws.
 
+  python3 draw.py intake PROJECT N     show missing papers and changes before building
+  python3 draw.py deliver PROJECT N    assemble verified outputs, printed lender schedules and ZIP locally
   python3 draw.py check  PROJECT N     list open items. Writes nothing
   python3 draw.py build  PROJECT N     write the package. It is marked DRAFT while a STOP item is open
   python3 draw.py close  PROJECT N     after you submit it, lock the record so later draws tie to it
@@ -480,6 +482,12 @@ class Job:
                     D.store_values(target, books[name])
                 if draft and target.suffix.lower() != ".pdf":
                     D.mark_book(target)
+        if self.reserve:
+            for title, path in self.attach:
+                if not any(row[0] == title for row in self.checklist):
+                    self.checklist.append([title, "Included", "See the attachment bookmark in this package."])
+            for name in self.lender_filled:
+                self.checklist.append([name, "Lender form", "Check signature lines." if name.lower().endswith(".pdf") else "Excel file supplied separately."])
         self.checklist = [[self.words(str(v)) for v in row] for row in self.checklist]
         extra = {"checklist": self.checklist, "findings": self.notes, "excluded": self.excluded}
         if self.reserve:
@@ -493,6 +501,11 @@ class Job:
             parts.append(("Application for payment", new / "2_pay_application.pdf"))
         notes = self.waivers(D, fill, new / "waivers_to_sign")
         pages = D.merge(new / f"{tag}{slug}_package.pdf", parts + self.attach)
+        self.section_pages = {}
+        start = 1
+        for _, section in parts:
+            self.section_pages[section.name] = start
+            start += len(D.PdfReader(str(section)).pages)
         block = lambda title, rows: f"\n{title}:\n" + "\n".join(rows) + "\n" if rows else ""
         forms_made = [f"- {tag}{x}" + ("" if x.lower().endswith(".pdf") else (". Send this file beside the package" if self.ok else ". This draft must not be sent")) for x in self.lender_filled]
         warning = self.waiver_warning + "\n\n" if notes or self.data.get("waivers") else ""
@@ -500,6 +513,8 @@ class Job:
                 + block("Lender's own form, filled. Look at each figure on it", forms_made) + block("Waivers to sign", notes) + block("Left out of this draw", [f"- {x[0]}: {', '.join(str(v) for v in x[1:4] if v)}{'. ' if any(x[1:4]) else ''}{x[4]}" for x in self.excluded])
                 + block("Forms checked against the official source", self.form_notes()))
         (new / "READ_FIRST.txt").write_text(text, encoding="utf-8")
+        import handoff
+        (new / "PRIVATE_INTAKE.txt").write_text(handoff.intake(self), encoding="utf-8")
         manifest = {**self.fingerprint(), "clean": self.ok, "outputs": self.outputs(new)}
         (new / ".build.json").write_text(json.dumps(manifest), encoding="utf-8")
         moved = out.exists()
@@ -568,7 +583,7 @@ class Job:
                 continue
             try:
                 mapping, typed = template.resolve(load(table), self.values())
-                if self.reserve and form.suffix.lower() == ".pdf":
+                if self.reserve and form.suffix.lower() == ".pdf" and not mapping.get("positions"):
                     template.check_reserve_balances(form, mapping, self.values())
                 with tempfile.TemporaryDirectory() as tmp:
                     out = Path(tmp) / form.name
@@ -664,6 +679,8 @@ class Job:
             out.append(f"- {self.project.get('architect') or owner}, architect or owner: the review in 2_pay_application.pdf")
         for name in self.lender_filled:
             out.append(f"- Check {name} for lender-required signatures, dates and certifications. Confirm who signs each blank.")
+        for filename, page in getattr(self, "section_pages", {}).items():
+            out = [line.replace(filename, f"{filename} (section starts on package page {page})") for line in out]
         return out
 
     def form_notes(self):
@@ -734,11 +751,15 @@ class Job:
 
 
 def main(argv):
-    if not (len(argv) == 3 and argv[0] in ("check", "build", "close", "values") or len(argv) in (4, 5) and argv[0] == "paid"):
+    if not (len(argv) == 3 and argv[0] in ("check", "build", "close", "values", "intake", "deliver") or len(argv) in (4, 5) and argv[0] == "paid"):
         print(__doc__)
         return 2
     try:
         job = Job(argv[1], argv[2])
+        if argv[0] in ("intake", "deliver"):
+            import handoff
+            print(handoff.intake(job) if argv[0] == "intake" else handoff.delivery(job))
+            return 0 if job.ok else 1
         if argv[0] == "paid":
             print(job.paid(*argv[3:]))
             return 0

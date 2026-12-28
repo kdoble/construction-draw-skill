@@ -12,7 +12,10 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      DRAW_REQUIRE_FULL_TESTS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,4 +26,20 @@ jobs:
       - run: pip install -r requirements.txt
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc
+      - if: runner.os == 'macOS'
+        run: |
+          if ! command -v soffice && [ ! -x /Applications/LibreOffice.app/Contents/MacOS/soffice ]; then
+            brew install --cask libreoffice
+          fi
+          echo "/Applications/LibreOffice.app/Contents/MacOS" >> "$GITHUB_PATH"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $office = Join-Path $env:ProgramFiles 'LibreOffice/program'
+          if (!(Test-Path "$office/soffice.exe")) {
+            choco install libreoffice-fresh --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "LibreOffice install failed" }
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $office
+      - run: python -c "import shutil, subprocess; subprocess.run([shutil.which('soffice'), '--version'], check=True, timeout=60)"
       - run: python tests/run_all.py
