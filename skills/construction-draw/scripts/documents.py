@@ -553,7 +553,7 @@ def merge(path: Path, parts: list[tuple[str, Path]]):
             start = len(out.pages)
             for p in pages:
                 out.add_page(quiet(p))
-            out.add_outline_item(title, start)
+            out.add_outline_item(title=title, page_number=start)
     with open(path, "wb") as fh:
         out.write(fh)
     return len(out.pages)

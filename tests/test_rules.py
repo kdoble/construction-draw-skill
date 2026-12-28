@@ -175,6 +175,8 @@ CASES = [
     ("scheduled-changed", R, CL, 2, many(up("l", 4, scheduled="199000.00"), up("l", 5, scheduled="41000.00"))),
     ("stored-vanished", R, CL, 2, up("l", 2, this_period="0.00")),
     ("new-line-history", S, CL, 2, up("l", 6, previous="1.00")),
+    ("approval-after-period", R, CL, 2, lambda f: f.a["change_orders"][0].update(date="2026-03-01")),
+    ("change-order-no-approver", S, CL, 2, lambda f: f.a["change_orders"][0].update(approved_by="   ")),
     ("change-order-no-approver", S, CL, 2, lambda f: f.a["change_orders"][0].pop("approved_by")),
     ("original-contract-changed", S, CL, 2, many(up("a", original_contract="760000.00"), up("l", 4, scheduled="210000.00"))),
     ("change-order-changed", S, CP, 2, lambda f: third(f, amount="22000.00")),

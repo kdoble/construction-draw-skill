@@ -172,10 +172,13 @@ def build_draw(project: dict, data: dict, history: list[dict], pay_app=None) -> 
         lines[code] = BudgetLine(code, b.get("description", ""), b["category"], not_negative(b["original"], f"budget {code}"))
     for i, m in enumerate(project.get("budget_changes", []), 1):
         amount = not_negative(m["amount"], f"budget change {i}")
-        if not m.get("approved_by") or not m.get("date"):
-            add("STOP", "budget-change-unapproved", f"Budget change {i} for {money(amount)} has no approver or date. It is not counted.")
+        approval = day(m["date"], f"budget change {i} date") if m.get("date") else None
+        if not str(m.get("approved_by") or "").strip() or not approval or approval > today():
+            add("STOP", "budget-change-unapproved", f"Budget change {i} for {money(amount)} needs a named approver and an approval date no later than today. It is not counted.")
             uncounted.append(f"Budget change {i}, {m.get('from') or 'new money'} to {m.get('to')}, {money(amount)}: {m.get('reason') or 'no reason given'}")
             continue
+        if approval > day(data["period_to"], "period_to"):
+            add("REVIEW", "approval-after-period", f"Budget change {i} was approved on {approval}, after the draw period. Confirm it applies to this draw.")
         for side, sign in (("from", -1), ("to", 1)):
             code = m.get(side)
             if code is None and side == "from" and m.get("new_money"):
@@ -419,8 +422,8 @@ def build_draw(project: dict, data: dict, history: list[dict], pay_app=None) -> 
         add("STOP", "loan-out-of-balance", f"Funds left are {money(draw.sources_left)}. Cost to finish is {money(need)}. Short {money(need - draw.sources_left)}.")
     if draw.loan_this_draw + draw.loan_previous > draw.loan:
         add("STOP", "loan-exceeded", "This draw takes the loan past its full amount.")
-    if loan.get("minimum_draw") and draw.total < cents(loan["minimum_draw"], "loan.minimum_draw"):
-        add("REVIEW", "below-minimum", f"The draw is {money(draw.total)}, under the lender minimum.")
+    if loan.get("minimum_draw") and 0 < draw.loan_this_draw < not_negative(loan["minimum_draw"], "loan.minimum_draw"):
+        add("REVIEW", "below-minimum", f"The lender advance is {money(draw.loan_this_draw)}, under the lender minimum of {money(cents(loan['minimum_draw']))}.")
 
     if not costs and not draw.carried and not any(f["rule"] == "nothing-requested" for f in findings):
         add("STOP", "nothing-requested", "This draw has no costs.")

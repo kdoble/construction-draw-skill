@@ -76,7 +76,7 @@ The first time, the AI sets up the tool and checks every form. Then it reads you
 
 **4. Read `READ_FIRST.txt`.** It gives the total, what is missing, who must sign, and which waivers to get. Then look at every page of the PDF.
 
-## The forms stay current
+## How the tool checks for form changes
 
 At setup, the tool compares its forms with the official pages: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If its wording is no longer there, it blocks any package that uses that form. After 30 days it blocks the package until the check is run again, and it gives the command. It checks only that its own wording is still there, so it can miss a sentence added next to it.
 
@@ -135,6 +135,12 @@ python3 skills/construction-draw/scripts/draw.py build examples/construction-loa
 - An invoice total is compared with the largest amount on the paper. If another, larger figure is printed there, too high an amount can pass as REVIEW.
 - For a HUD advance it counts three different bids and compares prices. It does not read what each bid covers.
 - It does not track waivers from subcontractors.
+
+## Closing a draw
+
+Keep generated files intact in `out`. Save signed or edited copies separately. Before closing, the command compares the original outputs with their recorded fingerprints. Older builds need a rebuild and comparison to the submitted package. This check cannot prove what someone sent.
+
+A rebuild moves the last output to `out_previous` and keeps earlier versions under `out_archive_*`. These contain confidential papers and take disk space. Keep the entire project in private storage.
 
 ## Your files
 
