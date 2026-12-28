@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from engine import DrawError, cents, day, flag, money, period_end, today
 from funding import cutoff
+from controls import code as identifier, installations
 from owner import close_number, COST_KEYS, check_payment_dates, check_waivers, invoice_key, key, not_negative, seal, verify_frozen, other_vendor, renamed, vendor_gone, payment_sums
 
 PROGRAMS = ("fannie", "freddie", "hud", "other")
@@ -80,6 +81,7 @@ def build_reserve(project: dict, data: dict, history: list[dict], funding=None) 
             raise DrawError(f"item {code}: code is used twice")
         items[code] = {"description": i["description"], "budget": not_negative(i["budget"], f"item {code}"), "previous": 0, "this": 0, "deadline": i.get("deadline")}
     seen, seen_same, seen_any, advances, settled, last = {}, {}, {}, [], [], None
+    equipment, units = set(), set()
     alias = renamed(project)
     who = lambda name: alias.get(key(name), key(name))
     for h in history:
@@ -91,6 +93,9 @@ def build_reserve(project: dict, data: dict, history: list[dict], funding=None) 
         if row.get("gap") and not row["cuts"]:
             raise DrawError(f"Allocate the outstanding amount for reserve draw {h['number']} by line in funding.json withheld")
         for index, c in enumerate(h["costs"], 1):
+            for entry in c.get("installations") or []:
+                equipment.add(identifier(entry.get("equipment_id")))
+                units.add((identifier(c["code"]), identifier(entry.get("unit"))))
             if c["code"] in items:
                 items[c["code"]]["previous"] += c["cents"] - row.get("cuts", {}).get(str(index), 0)
             if c.get("advance"):
@@ -179,7 +184,8 @@ def build_reserve(project: dict, data: dict, history: list[dict], funding=None) 
             add("STOP", "work-not-complete", f"{where} has no completion date.")
         elif day(x["completed"], f"{where} completed") > min(when, today()):
             add("STOP", "work-not-complete", f"{where} has a completion date after the request date or after today.")
-        if not x.get("photo"):
+        installations(x, where, equipment, units, add)
+        if not x.get("photo") and not (x.get("installations") and all(i.get("photo") for i in x["installations"])):
             add("STOP" if project.get("photos_required") else "REVIEW", "photo-missing", f"{where} has no photo.")
         if not x.get("invoice"):
             add("STOP", "invoice-number-missing", f"{where} has no invoice number.")

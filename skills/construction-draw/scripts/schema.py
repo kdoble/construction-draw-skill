@@ -42,11 +42,14 @@ CONSTRUCTION = {**DRAW, "period_from": "d", "period_to": "d", "basis": "t", "cos
 RESERVE = {
     **DRAW, "date": "d", "deposits": "m", "interest": "m", "lender_balance": "m", "lender_balance_file": "t", "lender_balance_date": "d", "emergency": "b",
     "lines": [{**ROW, "location": "t", "quantity": "q", "unit_price": "m", "labor": "m", "tax": "m", "freight": "m", "completed": "d", "routine": "b", "why": "t", "approval": "t", "advance": "b",
+               "installations": [{"unit": "t", "equipment_id": "t", "photo": "t"}],
                "bids": [{"vendor": "t", "amount": "m", "file": "t"}], "bid_reason": "t", "energy_efficient": "b", "energy_reason": "t"}]}
 PAY_APP = {
     "number": "i", "period_to": "d", "original_contract": "m", "previous_certificates": "m", "retainage": {"work": "p", "stored": "p"}, "retainage_change": WHO,
     "change_orders": [{"number": "t", "description": "t", "amount": "m", "status": "t", "approved_by": "t", "date": "d"}],
-    "lines": [{"id": "t", "description": "t", "scheduled": "m", "previous": "m", "this_period": "m", "stored": "m", "change_order": "b", "retainage_work": "p", "retainage_stored": "p"}]}
+    "lines": [{"id": "t", "description": "t", "scheduled": "m", "previous": "m", "this_period": "m", "stored": "m", "change_order": "b", "order_number": "t",
+               "materials": {"opening": "m", "purchased": "m", "installed": "m", "verified_by": "t", "evidence": "t"},
+               "retainage_work": "p", "retainage_stored": "p"}]}
 LOAN_ONLY = ("loan", "budget", "budget_changes", "budget_stated_total", "cost_to_complete", "cost_to_complete_reason")
 WORK_ONLY = ("starting_point", "retainage_required", "retainage_exception")
 RESERVE_ONLY = ("program", "kind", "loan_balance", "loan_date", "units", "fha_number", "initial_monthly_deposit", "narrative", "reserve", "items")

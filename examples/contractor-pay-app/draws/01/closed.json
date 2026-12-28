@@ -17,7 +17,7 @@
  ],
  "inputs": {
   "draw.json": "d6f09e2ac4166487b47baa365cd0ddcec69f62b456d218301c94a242dde522d6",
-  "pay_app.json": "b946c9e4dddfdb9a0c927bdec78d9fc9910314c36faf0f92bc0fddf23605e33d",
+  "pay_app.json": "341be82ac91a1aaa95dcefb2fd7d153178c2becff9a80bee0e41df2b3fe83697",
   "files/signed_current_Sample.pdf": "86cbcd4966ea7f3e637300aef7e9e3e80f47c0dadedd6051e8f0ec98a2112f30"
  },
  "terms": {
@@ -36,5 +36,5 @@
  },
  "finals": [],
  "previous_sha256": null,
- "sha256": "e8b1816e3a8b7719e332a6bd4809924d6c68d01139f1cedc7a7075196448d6b2"
+ "sha256": "62054f6dc633d1a29605ab31a4199ec717d15319af998683ded3fbcc96307307"
 }

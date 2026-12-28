@@ -30,7 +30,13 @@
       "scheduled": "140000.00",
       "previous": "0.00",
       "this_period": "0.00",
-      "stored": "20000.00"
+      "stored": "20000.00",
+      "materials": {
+        "purchased": "20000.00",
+        "installed": "0.00",
+        "evidence": "Example plumbing invoice PL-01",
+        "verified_by": "Example superintendent"
+      }
     },
     {
       "id": "4",

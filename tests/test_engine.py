@@ -17,6 +17,10 @@ A2 = {"number": 2, "period_to": "2026-02-28", "original_contract": "100000.00", 
       {"id": "CO1", "change_order": True, "scheduled": "5000", "previous": 0, "this_period": "5000", "stored": 0}]}
 # By hand: G = 54,000.05. Retainage = 3,400 + 1,500.01 + 500 = 5,400.01. Earned 48,600.04. Due 17,800.00. Balance 56,399.96.
 
+A1["lines"][0]["materials"] = dict(purchased=4000, installed=0, evidence="Receipt 1", verified_by="Inspector")
+A2["lines"][0]["materials"] = dict(purchased=0, installed=4000, evidence="Site log 2", verified_by="Inspector")
+A2["lines"][2]["description"] = A2["change_orders"][0]["description"] = "Roof deck"
+
 def rules(app, level="STOP"):
     return {f["rule"] for f in app.findings if f["level"] == level}
 

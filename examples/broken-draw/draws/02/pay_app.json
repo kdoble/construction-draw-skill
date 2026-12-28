@@ -43,6 +43,13 @@
     {
       "id": "3",
       "description": "Plumbing",
+      "materials": {
+        "purchased": "0.00",
+        "installed": "20000.00",
+        "evidence": "February plumbing installation log PL-02",
+        "verified_by": "Example superintendent",
+        "opening": "20000.00"
+      },
       "scheduled": "140000.00",
       "previous": "20000.00",
       "this_period": "45000.00",

@@ -155,6 +155,12 @@ class Evidence:
                 put("bid", f"Bid, {b['vendor']}, {b['amount']}", b["file"], b["vendor"])
             if x.get("photo"):
                 put("photo", f"Photo, {x.get('description') or v}", x["photo"])
+            if x.get("photo") and sum(not i.get("photo") for i in x.get("installations") or []) > 1:
+                self.add("REVIEW", "shared-unit-photo", f"{x['photo']} covers several units. Verify every equipment ID and location against the sheet.")
+            for item in x.get("installations") or []:
+                self.checklist.append([f"Unit {item.get('unit')}, equipment {item.get('equipment_id')}", "Check photo", str(item.get("photo") or x.get("photo") or "Missing")])
+                if item.get("photo"):
+                    put("photo", f"Unit {item.get('unit')}, equipment {item.get('equipment_id')}", item["photo"])
             if (x.get("payment") or {}).get("file"):
                 put("payment", f"Payment, {v}", x["payment"]["file"], v)
         for w in self.data.get("waivers", []):

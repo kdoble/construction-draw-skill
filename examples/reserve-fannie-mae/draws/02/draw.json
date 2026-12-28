@@ -32,6 +32,11 @@
       "code": "R3",
       "description": "2.5 ton condenser",
       "location": "Units 204, 207, 311",
+      "installations": [
+        {"unit": "204", "equipment_id": "EX-204"},
+        {"unit": "207", "equipment_id": "EX-207"},
+        {"unit": "311", "equipment_id": "EX-311"}
+      ],
       "quantity": 3,
       "unit_price": "2150.00",
       "labor": "1500.00",

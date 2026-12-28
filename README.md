@@ -44,6 +44,10 @@ For a HUD reserve request, the skill fills the HUD-9250 and leaves certification
 
 ## What stops a submission
 
+The skill reconciles stored materials against purchases and installations, checks billed changes against approved scope and amounts, and matches unit replacements to equipment IDs and photos. The [field records guide](skills/construction-draw/references/data-format.md#stored-materials) shows what to collect.
+
+The owner's forecast also shows what happens if pending work goes ahead. In the Maple example, $50,000 of contingency drops to $38,000 after the approved roof change. Funding the pending dog park from contingency would leave $20,000. The $18,000 proposal stays out of the lender request.
+
 `examples/broken-draw` is a made-up $191,500 draw with mistakes planted in it. One invoice was already in the last draw. The stated total is $7,350 short. A waiver has the wrong amount, another one is missing, and a dog park got into the contract with no approval on record.
 
 The checklist flags 14 STOP items and 8 REVIEW items.

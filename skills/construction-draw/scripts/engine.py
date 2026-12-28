@@ -106,6 +106,7 @@ class Line:
     rate_work: Decimal = Decimal(0)
     rate_stored: Decimal = Decimal(0)
     change_order: bool = False
+    order_number: str = ""
 
     @property
     def completed(self) -> int:
@@ -229,6 +230,10 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
                  approved, data.get("retainage_change") or {})
     app.other_changes = list(data.get("change_orders", []))
     app.findings = check(app, prior, first)
+    from controls import check_schedule
+    def finding(level, rule, text):
+        app.findings.append({"level": level, "rule": rule, "text": text})
+    check_schedule(app, prior, data["lines"], finding)
     app.findings += [{"level": "STOP", "rule": "change-order-no-approver", "text": f"Change order {n} for {money(a)} is marked approved, but approved_by or date is empty."} for n, a in unsigned]
     app.findings += [{"level": "STOP", "rule": "date-in-future", "text": f"Change order {n} is marked approved on {d}. That day has not come yet."} for n, d in ahead]
     for co in app.other_changes:

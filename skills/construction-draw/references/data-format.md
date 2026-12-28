@@ -33,7 +33,7 @@ Every field with "reason" or "approved_by" in its name lets an item pass, or tur
 | `lender_forms[]` | `form`, `map`. Both files are in the project folder. See `lender-forms.md` |
 | `budget_changes[]` | `from`, `to`, `amount`, `date`, `approved_by`, `reason`. Extra money: leave out `from` and set `new_money` true |
 | `terms_change` | `approved_by`, `date`, `reason`. Only when the lender changes the loan, the equity, the first budget, the retainage or the required documents after draw 1. The date must not be before the last draw began |
-| `cost_to_complete` | if the owner has a better figure than the budget left. A lower figure needs `cost_to_complete_reason` |
+| `cost_to_complete` | Owner estimate for remaining committed work, including all approved scope and excluding unused contingency and pending orders. An estimate below the undrawn budget excluding contingency needs `cost_to_complete_reason`. |
 | `vendors[]` | `name`, `w9`, `coi_expires`, `work`, `address`, `phone`, `customer` (who hired them, if not the borrower), `paid_by` (whose check they get, if not the customer's), `lien_rights` (false for title, legal and similar. After a draw is closed, a change to false needs `terms_change`), `formerly` (a list of old names, when a vendor changed its name. Never remove a vendor that was paid), `related_party`, `final` (true when this draw makes the last payment. The waiver is then the final form, which gives up all lien rights. Set it back to false only if more work comes), `final_reason` (when earlier draws held retainage for this vendor: how that money was paid or where it is asked for) |
 | `required_documents[]` | `name`, `clause`, and `draws` if only some draws need it |
 | `official_forms[]` | IDs from `forms.py status` |
@@ -62,6 +62,35 @@ Every field with "reason" or "approved_by" in its name lets an item pass, or tur
 `number`, `period_to`, `original_contract`, `previous_certificates`, `retainage` {`work`, `stored`}, `change_orders[]` {`number`, `description`, `amount`, `status`, `approved_by`, `date`}, `retainage_change` {`approved_by`, `date`, `reason`}, `lines[]` {`id`, `description`, `scheduled`, `previous`, `this_period`, `stored`, `change_order`, `retainage_work`, `retainage_stored`}. The last two are percents, for a line with its own rate.
 
 `stored` is material on site and not installed. When it is installed, it moves to `this_period`. It never goes into `previous`.
+
+### Stored materials
+
+On each line with opening or closing inventory, add a `materials` object. Values are dollars. Example for $20,000 installed from the prior draw
+
+```json
+{"opening":"20000.00","purchased":"0.00","installed":"20000.00","evidence":"Site log PL-02","verified_by":"Example superintendent"}
+```
+
+Opening defaults to the prior line's closing stock. Enter opening explicitly when starting midway. Opening plus purchases less installations must equal `stored`. Include installed value once in current work. Identify each new purchase by a unique invoice or invoice line reference, and retain the source record. A person must check the reference, field quantities and actual installation. The software checks dollar movements and references.
+
+### Change orders and forecast
+
+Use `change_order: true` and `order_number` on each billed change, or use an ID like CO1 for order 1. Match the approved description. Split lines for an order must have the same scope and sign and add to the approved amount. Give each split a distinct line ID such as A and B and the same explicit order number. Keep original line descriptions stable. Keep pending orders on the register until explicitly approved or rejected.
+
+The check report and READ_FIRST.txt show an owner scenario. By default the forecast uses undrawn costs excluding contingency, plus any signed contract amount above the total hard cost budget. An explicit owner estimate replaces that base. The scenario then adds pending increases once and excludes pending credits. It assumes contingency is available to cover these exposures. Check the actual funding source and any commitments outside the pay application. For a draw without a new pay application the last available register is used.
+
+### Reserve installations
+
+For completed unit replacements use a location such as `Units 204, 207` and list each installation. Spell out the units rather than using a range. Use building-qualified IDs where apartment numbers repeat. Each item code counts once per unit and each equipment or asset tag once across recorded installations.
+
+```json
+{"location":"Units 204, 207","quantity":2,"installations":[
+  {"unit":"204","equipment_id":"AC-4001","photo":"204.jpg"},
+  {"unit":"207","equipment_id":"AC-4002","photo":"207.jpg"}
+]}
+```
+
+Photos go in the draw's files folder. A shared line photo triggers review when several units rely on it. Check the checklist against the actual photos and invoice. Missing photos follow the lender's photo requirement. Historical records without unit data cannot prove prior serial numbers. Common-area work and advances do not need invented unit records.
 
 A contractor job (`type` contractor) also needs `draw.json`, with `number`, and `previous_paid` with the contractor's name after the last payment arrived. Without it, the unconditional waiver for the last payment is not written. `forms`, `excluded` and `documents` also work. List the contractor's signed waivers in `waivers`. The tool tests the amount, the kind and the dates. Waivers from subcontractors are not tracked there.
 
