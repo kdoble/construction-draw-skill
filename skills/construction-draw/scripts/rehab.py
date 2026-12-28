@@ -112,19 +112,33 @@ def matched(text, role, vendor, ident, amount):
     if not amount or not has_number(text, vendor):
         return False
     label = r"(?:check|chk|payment|reference|ref|wire|ach)" if role == "payment" else r"(?:invoice|inv|receipt|order)"
-    ids = re.findall(r"\b" + label + r"\b[ \t]*(?:(?:no\.?|number|id)\s*)?[#:\s]*([A-Z0-9][\w-]*\d[\w-]*|\d)", text, re.I)
+    # Bare mentions in prose must not absorb the next line's quantity.
+    if role == "invoice" and re.search(r"(?im)^[ \t]*(?:estimate|quotation|quote|proposal)\b", text):
+        return False
+    prefix = r"(?:^[ \t]*" + label + r"\b\s*|\b" + label + r"\b[ \t]*)"
+    ids = re.findall(prefix + r"(?:(?:no\.?|number|id|[#:])[#:\s]*)?([A-Z0-9][\w-]*\d[\w-]*|\d)\b",
+                     text, re.I | re.M)
     if ids:
-        if key(ident) not in {key(v) for v in ids}:
+        if {key(v) for v in ids} != {key(ident)}:
             return False
     elif role == "payment" or not has_number(text, ident):
         return False
+    if re.search(r"(?:\(|[-−])\s*\$?\s*[\d,]+\.\d{2}|\bcredit memo\b", text, re.I):
+        return False
+    if re.search(r"\b(?:bill(?:ed)? to|customer|ship to)\s*:?\s*" +
+                 re.escape(str(vendor)), text, re.I):
+        return False
+    party = r"vendor|supplier" if role == "invoice" else r"payee|pay to the order of"
+    for label in re.findall(r"\b(?:"+party+r")\b[ \t:]+([^\n]+)", text, re.I):
+        if not key(label).startswith(key(vendor)):
+            return False
     amounts = re.findall(r"(?<![\d.,\-])(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?!\d)", text)
     totals = re.findall(r"\b(?:grand total|total|amount paid|payment amount|check amount)\s*:?\s*\$?\s*([\d,]+\.\d{2})(?!\d)", text, re.I)
     return {cents(v) for v in (totals or amounts)} == {amount}
 
 
 class Rehab:
-    def __init__(self, folder, n):
+    def __init__(self, folder, n, sources=None):
         self.root = Path(folder).resolve()
         self.config = p = load(local(self.root, "rehab.json"))
         self.n = number(n)
@@ -140,7 +154,13 @@ class Rehab:
         self.import_rows()
         self.compare_bank()
         self.reconcile()
+        self.discovery = None
+        if sources is not None:
+            from discovery import Discovery
+            self.discovery = Discovery(self.root, sources, self.n)
         self.collect()
+        if self.discovery:
+            self.discovery.save(self)
 
     @property
     def ok(self):
@@ -367,7 +387,11 @@ class Rehab:
                 if group in paths:
                     f = (base / paths[group]).resolve()
                     matches = [f] if f.is_relative_to(base) and f.is_file() else []
+                if self.discovery:
+                    matches = self.discovery.find(title, role, vendor, ident, amount, matches, group in paths)
                 status, digest = "Missing or ambiguous", ""
+                if self.discovery and not matches:
+                    status = self.discovery.reason(title)
                 if len(matches) == 1:
                     f = matches[0]
                     digest = sha(f)
@@ -378,6 +402,13 @@ class Rehab:
                     else:
                         hashes.add(digest)
                         text = words_in(f)
+                        if text.strip() and not self.discovery:
+                            from scan_ocr import scan
+                            from pypdf import PdfReader
+                            from evidence import READ_PAGES
+                            reader = PdfReader(str(f))
+                            if len(reader.pages) > READ_PAGES or scan(f, reader, [0], detect_only=True)[1]:
+                                text = ""
                         if not text.strip():
                             status = "Scan needs visual verification"
                         elif not matched(text, role, vendor, ident, amount):
@@ -393,4 +424,7 @@ class Rehab:
         from rehab_output import write
         target = Path(tempfile.mkdtemp(prefix=f"review-{self.n:02d}-", dir=self.root))
         write(self, target)
+        if self.discovery and self.discovery.scans:
+            from shutil import copyfile
+            copyfile(self.discovery.folder/"OCR review.txt", target/"OCR review.txt")
         return target

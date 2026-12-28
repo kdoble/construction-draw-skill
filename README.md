@@ -34,6 +34,8 @@ All examples are fictional. The draw summary is a guide to the example. The skil
 
 ## Other ways to use it
 
+**Find supporting documents.** Search project folders in Google Drive and Dropbox, Gmail attachments, or local PDF and email exports. The [document discovery guide](skills/construction-draw/references/discovery.md) shows how to scope a search and review missing evidence. Downloads stay in your private project directory. Local Tesseract OCR flags possible invoice and check matches for visual review.
+
 **Internal rehab reimbursements.** Import the purchase log and payment register, match deposits and installments to each invoice, and collect supporting files into one PDF. The workbook separates cash, closing advances, unpaid commitments and budget authority. You also get an approval email draft. [See the workflow](skills/construction-draw/references/internal-rehab.md) and [fictional records](examples/internal-rehab).
 
 ```sh

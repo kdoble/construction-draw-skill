@@ -25,15 +25,20 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -r requirements.txt
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc tesseract-ocr tesseract-ocr-eng
       - if: runner.os == 'macOS'
         run: |
+          command -v tesseract || brew install tesseract
           if ! command -v soffice && [ ! -x /Applications/LibreOffice.app/Contents/MacOS/soffice ]; then
             brew install --cask libreoffice
           fi
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          if (!(Get-Command tesseract -ErrorAction SilentlyContinue)) {
+            choco install tesseract-ocr --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Tesseract install failed" }
+          }
           $office = Join-Path $env:ProgramFiles 'LibreOffice/program'
           if (!(Test-Path "$office/soffice.exe")) {
             choco install libreoffice-fresh --yes --no-progress
