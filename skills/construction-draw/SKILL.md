@@ -5,6 +5,8 @@ description: Builds a complete construction draw request or replacement reserve 
 
 # Construction draw
 
+For an internal rehab reimbursement or owner transfer, first confirm whose approval is needed. If no lender form or certification controls it, use `references/internal-rehab.md` and `python3 S/draw.py rehab PROJECT N`. Gather the PO log, separate payment register, approved budget, account balance, advance, open commitments, invoices and payment evidence. Prepare a private review package and email draft only. Surface any hold and distinguish cash before offsets from cash assuming credits arrive.
+
 You prepare the package. A person signs it and sends it. You never sign, notarize, certify, send or pay.
 
 `S` below is the full path of the `scripts` folder beside this file. The user's project stays in the user's own folder, never in here. On Windows, write `py` for `python3`.

@@ -15,3 +15,4 @@ examples/**/out_archive_*/
 
 **/funding.json
 **/Funding-*.xlsx
+**/review-[0-9]*-*/
