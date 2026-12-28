@@ -15,6 +15,8 @@ Start with a copy of `examples/internal-rehab` outside the repository. Replace t
 
 ## Reconcile the balances
 
+When available, add a third independent export under `bank` using the same file and column settings. Include one row per check or electronic payment, with reference, vendor, date and the full positive debit in Amount Paid. Use the issue or posting date through the cutoff. The optional `bank_payees` object maps documented bank payee names to their log equivalents. The Payment tie-out tab identifies missing entries, date conflicts, swapped payees and differences including partially reimbursed checks. The review does not change source amounts. A register posting alone does not prove clearance.
+
 Enter the request under `requested`, independent controls under `budget_total`, `ordered_total`, `paid_total` and `drawn_total`, and approved amounts in `budget`. This workflow assumes prior transfers equal historical reimbursable payments plus the `advance`. Investigate any difference. The advance affects draws but does not increase costs. `cash_before` is the actual balance immediately before transfer. `uncommitted_fees` includes only fees outside purchase orders.
 
 Net pending is orders less payments. Gross pending sums positive unpaid amounts by vendor and code. This is an estimate when a vendor has multiple orders. An optional `outstanding` list of objects with `item` and signed `amount` can supply a more precise open-item schedule. It must agree with net pending. Credits remain separate from gross obligations. Resolve unapplied payments, vendor aliases and credits before relying on cash projections. Cash and remaining draw authority may differ due to account activity. A difference stays visible for reconciliation.

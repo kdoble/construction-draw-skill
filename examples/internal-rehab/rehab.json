@@ -1,6 +1,7 @@
 {
   "name": "Juniper Court Example",
   "draw": 2,
+  "bank": {"file": "bank.csv"},
   "as_of": "2025-03-25",
   "log": {
     "file": "purchases.csv"

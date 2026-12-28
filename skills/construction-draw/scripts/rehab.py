@@ -138,6 +138,7 @@ class Rehab:
             raise DrawError("Budget codes must be unique, named and nonnegative")
         self.spent, self.committed = Counter(), Counter()
         self.import_rows()
+        self.compare_bank()
         self.reconcile()
         self.collect()
 
@@ -261,6 +262,45 @@ class Rehab:
             excess = max(self.spent[key(name)], self.committed[key(name)]) - cents(value)
             if excess > 0:
                 self.issues.append(f"{name} exceeds budget by {money(excess)}")
+
+    def compare_bank(self):
+        """Compare the full check once. The optional extract uses positive disbursements."""
+        self.bank_rows = []
+        spec = self.config.get("bank")
+        if not spec:
+            return
+        for source in ("log", "register"):
+            other = self.config[source]
+            if (local(self.root, spec["file"]) == local(self.root, other["file"])
+                    and (not spec.get("sheet") or not other.get("sheet") or spec["sheet"] == other["sheet"])):
+                raise DrawError("Bank extract must be independent of the payment sources")
+        aliases = {key(k): key(v) for k,v in self.config.get("bank_payees", {}).items()}
+        found = {}
+        for r in records(self.root, spec, {"ref","vendor","date","paid"}):
+            ref = reference(r["ref"])
+            if ref not in self.checks:
+                continue
+            if ref in found:
+                raise DrawError(f"Duplicate bank record for payment {ref}")
+            found[ref] = (r["vendor"], when(r["date"]), cents(r["paid"]))
+        for ref, claimed in self.checks.items():
+            name, issued = self.names[ref]
+            payee, posted, debit = found.get(ref, ("", None, None))
+            differences = []
+            if debit is None:
+                differences.append("No bank row")
+            else:
+                if not key(payee) or aliases.get(key(payee), key(payee)) != name:
+                    differences.append("Payee differs")
+                if posted < issued or posted > self.asof:
+                    differences.append("Check date")
+                if debit != claimed:
+                    differences.append(f"Bank less requested {money(debit-claimed)}")
+            status = ", ".join(differences) or "Tied"
+            if differences:
+                self.issues.append(f"Bank payment {ref}: {status}")
+            self.bank_rows.append([ref, payee, posted.isoformat() if posted else "", status,
+                                   claimed/100, debit/100 if debit is not None else None])
 
     def reconcile(self):
         p = self.config

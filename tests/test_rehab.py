@@ -63,6 +63,16 @@ class Reimbursement(unittest.TestCase):
                                  "\n2025-03-18,Example Lights,Lighting,203,250,Yes\n")
         self.assertTrue(any("repeated allocation" in x for x in self.read().issues))
 
+    def test_bank_extract(self):
+        raw = (self.p/"bank.csv").read_text()
+        for change in [raw.replace("201","203").replace("203,500","201,500"),
+                       raw.replace("203,500","203,501"),raw.replace("Example Lights","Wrong Vendor"),
+                       raw.replace("2025-03-20","2025-03-26"),raw.split("2025-03-20")[0]]:
+            (self.p/"bank.csv").write_text(change)
+            self.assertFalse(self.read().ok)
+        (self.p/"bank.csv").write_text(raw)
+        self.assertTrue(self.read().ok)
+
     def test_register(self):
         raw = self.register.read_text()
         for bad in [raw.replace("Yes","No"),raw.replace("Lighting","Flooring"),raw.replace("203","201"),

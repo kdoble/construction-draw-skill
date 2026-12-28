@@ -52,6 +52,12 @@ def workbook(job, path):
         allocations.append([*job.displays[k], job.faces[k]/100 if k in job.faces else None,
                             job.history[k]/100,value/100,f"=C{i}-D{i}-E{i}" if k in job.faces else None])
     evidence = wb.create_sheet("Evidence")
+    bank = wb.create_sheet("Payment tie-out")
+    bank.append(["Reference","Bank payee","Date","Status","Requested","Bank amount"])
+    for row in job.bank_rows:
+        bank.append(row)
+    if not job.bank_rows:
+        bank.append(["","","","No independent bank extract supplied"])
     evidence.append(["Document","Status","SHA256"])
     for row in job.index:
         evidence.append(row)
@@ -70,7 +76,7 @@ def workbook(job, path):
         expected[(summary.title,f"B{i}")] = value
     for ws, widths, first in [(summary,[58,22],2),(payments,[12,16,33,16,20,34,19],7),
                               (budget,[36,19,19,19,19,19,19],2),(allocations,[32,20,18,18,18,18],3),
-                              (evidence,[48,38,76],4),(issues,[110],2)]:
+                              (bank,[18,38,18,54,18,18],5),(evidence,[48,38,76],4),(issues,[110],2)]:
         ws.freeze_panes = "B2"
         ws.sheet_view.showGridLines = False
         for j, width in enumerate(widths,1):
