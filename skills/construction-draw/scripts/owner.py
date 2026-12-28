@@ -416,10 +416,11 @@ def build_draw(project: dict, data: dict, history: list[dict], pay_app=None) -> 
             add("STOP", "line-over-budget", f"Budget line {b.code} {b.description} is over by {money(-b.balance)}. Get a budget change approved.")
     need = draw.balance_to_fund
     if project.get("cost_to_complete") is not None:
-        need = cents(project["cost_to_complete"], "cost_to_complete")
-        if need < draw.balance_to_fund:
+        need = not_negative(project["cost_to_complete"], "cost_to_complete")
+        baseline = sum(b.balance for b in draw.budget if b.category != "contingency")
+        if need < baseline:
             why = project.get("cost_to_complete_reason")
-            add("REVIEW" if why else "STOP", "cost-to-complete-low", f"cost_to_complete is {money(need)}, but {money(draw.balance_to_fund)} of the budget is not drawn yet. " + (f"Reason given: {why}" if why else "Say why the work will cost less in cost_to_complete_reason."))
+            add("REVIEW" if why else "STOP", "cost-to-complete-low", f"cost_to_complete is {money(need)}, but undrawn costs excluding contingency are {money(baseline)}. " + (f"Reason given: {why}" if why else "Say why the work will cost less in cost_to_complete_reason."))
     if draw.sources_left < need:
         add("STOP", "loan-out-of-balance", f"Funds left are {money(draw.sources_left)}. Cost to finish is {money(need)}. Short {money(need - draw.sources_left)}.")
     if draw.loan_this_draw + draw.loan_previous > draw.loan:
@@ -535,7 +536,7 @@ def check_payment_dates(add, pay, where):
             add("STOP", "date-in-future", f"{where} has a payment {k} of {pay[k]}. That day has not come yet.")
 
 
-COST_KEYS = ("vendor", "credit_for", "invoice", "invoice_date", "code", "cents", "file_sha", "advance", "location", "description", "held")
+COST_KEYS = ("vendor", "credit_for", "invoice", "invoice_date", "code", "cents", "file_sha", "advance", "location", "description", "held", "installations")
 
 
 def seal(record: dict, history=(), **extra) -> dict:

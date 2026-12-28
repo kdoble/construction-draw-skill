@@ -10,6 +10,12 @@
       "code": "R1",
       "description": "Refrigerator, energy efficient",
       "location": "Units 3, 9, 14, 22",
+      "installations": [
+        {"unit": "3", "equipment_id": "EX-3"},
+        {"unit": "9", "equipment_id": "EX-9"},
+        {"unit": "14", "equipment_id": "EX-14"},
+        {"unit": "22", "equipment_id": "EX-22"}
+      ],
       "quantity": 4,
       "unit_price": "712.00",
       "labor": "200.00",

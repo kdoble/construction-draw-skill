@@ -124,6 +124,14 @@ class Job:
         else:
             self.app = self.pay_app(self.n)
             self.main = build_draw(self.project, self.data, self.history, self.app)
+            from controls import forecast
+            latest = self.app
+            if not latest:
+                for i in range(self.n - 1, 0, -1):
+                    if (self.at(i) / "pay_app.json").exists():
+                        latest = self.pay_app(i)
+                        break
+            self.projection = forecast(self.main, self.project, latest, self.add)
         if self.project.get("starting_point"):
             x, first = self.project["starting_point"], self.history[0]
             if self.main is not self.app and first["equity"] + first["loan"] != first["total"]:
@@ -424,6 +432,7 @@ class Job:
         rows = [f"{self.project.get('name')}, {'application' if self.main is self.app else 'draw'} {self.n}: {money(self.total)}"]
         if not self.reserve and self.main is not self.app:
             rows.append(f"Lender advance: {money(self.main.loan_this_draw)} | Borrower equity: {money(self.main.equity_this_draw)}")
+            rows.extend(self.projection)
         rows += [f"{f['level']:6} {f['rule']}: {f['text']}" for f in self.ordered]
         stops = sum(f["level"] == "STOP" for f in self.findings)
         rows.append(f"{stops} STOP, {len(self.findings) - stops} REVIEW. " + ("No blocking items found. Look at every page before you sign." if self.ok else "Not ready to send."))

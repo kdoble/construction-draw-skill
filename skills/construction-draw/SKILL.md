@@ -75,6 +75,8 @@ List what the lender requires, and quote the clause for each item: documents, re
 
 Read `references/data-format.md`. Copy the closest example from the `examples` folder, two levels above this file.
 
+Collect the stored materials log with opening stock, purchases, installations, source references and verifier. Match every billed change to its approved number, scope and value. Carry forward pending orders and show the owner projected cost to finish, contingency and any shortfall separately from the lender request. Confirm whether an owner estimate already includes pending costs before using it. For unit replacements collect the invoice quantity, unit list, equipment IDs and photos. Flag shared evidence for visual inspection. Never invent confirmations or rewrite closed project files.
+
 | Job | `type` |
 |---|---|
 | Owner's draw on a bank, bridge, private or HUD construction loan | `construction` |

@@ -158,6 +158,12 @@ small = dict(vendor="Example Paint Co", code="100", no_pay_app_reason="small job
 S, R = "STOP", "REVIEW"
 hud2 = lambda **k: second(lambda d: d["lines"][0].update(k))
 CASES = [
+    ("contract-budget", R, CL, 2, up("p", budget_changes=[])),
+    ("pending-shortfall", R, CL, 2, lambda f: f.a["change_orders"][1].update(amount="38000.01")),
+    ("shared-unit-photo", R, FM, 1, up("c", 0, location="Units 20, 21", quantity=2, installations=[dict(unit=str(i), equipment_id=str(i)) for i in (20,21)])),
+    ("materials-roll", S, CL, 2, up("l", 2, stored="20000.00")),
+    ("order-match", S, CL, 2, up("l", 6, id="CO2", description="Dog park")),
+    ("unit-register", S, FN, 2, up("c", 1, location="Units 204, 204, 311")),
     # money engine
     ("sov-ties-to-contract", S, CL, 2, up("l", 0, scheduled="60001.00")),
     ("original-lines-tie", S, CL, 2, up("l", 6, change_order=False)),

@@ -16,12 +16,62 @@
    "code": "R1",
    "cents": 887400,
    "file_sha": "d4e569d009160bd05a2005fd497846f72392c6452e74ac54086762593da70102",
-   "location": "Units 101 to 112",
-   "description": "18 cu ft refrigerator"
+   "location": "Units 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+   "description": "18 cu ft refrigerator",
+   "installations": [
+    {
+     "unit": "101",
+     "equipment_id": "FR-101"
+    },
+    {
+     "unit": "102",
+     "equipment_id": "FR-102"
+    },
+    {
+     "unit": "103",
+     "equipment_id": "FR-103"
+    },
+    {
+     "unit": "104",
+     "equipment_id": "FR-104"
+    },
+    {
+     "unit": "105",
+     "equipment_id": "FR-105"
+    },
+    {
+     "unit": "106",
+     "equipment_id": "FR-106"
+    },
+    {
+     "unit": "107",
+     "equipment_id": "FR-107"
+    },
+    {
+     "unit": "108",
+     "equipment_id": "FR-108"
+    },
+    {
+     "unit": "109",
+     "equipment_id": "FR-109"
+    },
+    {
+     "unit": "110",
+     "equipment_id": "FR-110"
+    },
+    {
+     "unit": "111",
+     "equipment_id": "FR-111"
+    },
+    {
+     "unit": "112",
+     "equipment_id": "FR-112"
+    }
+   ]
   }
  ],
  "inputs": {
-  "draw.json": "19397e704642ae85f704cd1088027289d1cca3ce3966399ba7109bf2aea6f3d1",
+  "draw.json": "82983774bd89707732465efc904204cf1d688fb7d0f9e16bc1257e4ffaaa1cb1",
   "files/AP-310.pdf": "d4e569d009160bd05a2005fd497846f72392c6452e74ac54086762593da70102",
   "files/paid_AP-310.pdf": "a435d5b0d59738d2fc0a6b04400b6bc929c9907e4864956b9f0e99a5cffb7e7e",
   "files/photo_AP-310.png": "3235f32c2ccb5aade316198e1d6136bbdbaffa95a877633fbd67ee066f428c1d",
@@ -59,5 +109,5 @@
  },
  "finals": [],
  "previous_sha256": null,
- "sha256": "b8f015c841a7ad02d1844a80309808733110891d1fc31a20d952ccf6167334f8"
+ "sha256": "58a805d87aa6c4fdd7ef202b7fbddaeea23b1a9ffb6cf8f55302741afc11309e"
 }

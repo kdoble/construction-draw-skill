@@ -9,7 +9,7 @@
     {
       "code": "R1",
       "description": "18 cu ft refrigerator",
-      "location": "Units 101 to 112",
+      "location": "Units 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
       "quantity": 12,
       "unit_price": "689.50",
       "labor": "600.00",
@@ -25,7 +25,57 @@
         "file": "paid_AP-310.pdf"
       },
       "file": "AP-310.pdf",
-      "photo": "photo_AP-310.png"
+      "photo": "photo_AP-310.png",
+      "installations": [
+        {
+          "unit": "101",
+          "equipment_id": "FR-101"
+        },
+        {
+          "unit": "102",
+          "equipment_id": "FR-102"
+        },
+        {
+          "unit": "103",
+          "equipment_id": "FR-103"
+        },
+        {
+          "unit": "104",
+          "equipment_id": "FR-104"
+        },
+        {
+          "unit": "105",
+          "equipment_id": "FR-105"
+        },
+        {
+          "unit": "106",
+          "equipment_id": "FR-106"
+        },
+        {
+          "unit": "107",
+          "equipment_id": "FR-107"
+        },
+        {
+          "unit": "108",
+          "equipment_id": "FR-108"
+        },
+        {
+          "unit": "109",
+          "equipment_id": "FR-109"
+        },
+        {
+          "unit": "110",
+          "equipment_id": "FR-110"
+        },
+        {
+          "unit": "111",
+          "equipment_id": "FR-111"
+        },
+        {
+          "unit": "112",
+          "equipment_id": "FR-112"
+        }
+      ]
     }
   ]
 }
