@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta.1 (unreleased)
+
+- Guided setup and a five-minute fictional lender draw with workbook, package and ZIP.
+- Internal rehab reimbursements reconcile the register, invoices, bank extract and remaining commitments.
+- Read-only Drive, Dropbox and Gmail discovery, local OCR and individual scan decisions. A human confirmation adds evidence to the rebuilt package. Other holds still apply.
+- Funding history tracks partial receipts, direct payments and remaining amounts.
+- Staged-file privacy checks, reviewed asset hashes, reporting templates and a release checklist.
+
+### Earlier work
 
 - README rewritten, with pages from the sample packages
 - A test compares the output, counts and image files named in the README with the real ones

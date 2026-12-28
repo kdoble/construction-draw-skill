@@ -149,7 +149,10 @@ def write(job, folder):
     book.rename(folder / f"{status} - Reconciliation.xlsx")
     summary = folder / f"{status} - Request.pdf"
     request(job, summary, status)
-    for (title, src), (_, _, digest) in zip(job.attachments, (x for x in job.index if x[1]=="Matched")):
+    included = [x for x in job.index if x[1] in ("Matched", "Visually confirmed")]
+    for (title, src), (expected, _, digest) in zip(job.attachments, included, strict=True):
+        if title != expected:
+            raise DrawError("Evidence order changed")
         if sha(src) != digest:
             raise DrawError(f"{title} changed during assembly")
     merge(folder / f"{status} - Package.pdf", [("Request and evidence index",summary),*job.attachments])

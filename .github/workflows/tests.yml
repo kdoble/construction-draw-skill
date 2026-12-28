@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      - name: Inspect tracked release files
+        run: python tools/privacy.py
       - run: pip install -r requirements.txt
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc tesseract-ocr tesseract-ocr-eng
@@ -55,4 +57,5 @@ jobs:
           print(sys.executable, sys.version);
           assert '%d.%d' % sys.version_info[:2] == os.environ['EXPECTED_PYTHON'];
           subprocess.run([documents.office_app(), '--version'], check=True, timeout=60)"
+      - run: python start.py --check
       - run: python tests/run_all.py

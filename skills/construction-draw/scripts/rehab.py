@@ -142,6 +142,9 @@ class Rehab:
         self.root = Path(folder).resolve()
         self.config = p = load(local(self.root, "rehab.json"))
         self.n = number(n)
+        self.input_files = [self.root / "rehab.json"] + [
+            local(self.root, p[k]["file"]) for k in ("log", "register", "bank") if p.get(k)]
+        self.input_hashes = [sha(path) for path in self.input_files]
         self.asof = day(p["as_of"], "as_of")
         if self.n != number(p["draw"]) or not str(p["name"]).strip():
             raise DrawError("Confirm project name and draw number")
@@ -422,9 +425,17 @@ class Rehab:
 
     def build(self):
         from rehab_output import write
-        target = Path(tempfile.mkdtemp(prefix=f"review-{self.n:02d}-", dir=self.root))
+        target = Path(tempfile.mkdtemp(prefix=f".incomplete-review-{self.n:02d}-", dir=self.root))
+        if hasattr(self, "review_log"):
+            from review_scans import verify
+            verify(self)
         write(self, target)
+        if hasattr(self, "review_log"):
+            verify(self)
+            (target/"Scan decisions.jsonl").write_bytes(self.review_log.read_bytes())
         if self.discovery and self.discovery.scans:
             from shutil import copyfile
             copyfile(self.discovery.folder/"OCR review.txt", target/"OCR review.txt")
-        return target
+        completed = target.with_name(target.name.removeprefix(".incomplete-"))
+        target.rename(completed)
+        return completed

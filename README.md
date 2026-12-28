@@ -1,5 +1,7 @@
 # Construction Draw
 
+**1.0.0 beta 1** · [Setup and troubleshooting](docs/troubleshooting.md) · [Cloud connections](docs/connections.md) · [Release checks](docs/release.md)
+
 Build a construction loan draw, contractor pay application or replacement reserve request from the paperwork you already have. The skill reconciles invoices with the budget and prior draws, calculates retainage and flags missing documents before you submit.
 
 [**Open the 16-page sample draw**](docs/samples/maple-draw.pdf) · [Excel workbook](docs/samples/maple-draw.xlsx) · [Quick start](#your-first-five-minutes)
@@ -34,7 +36,7 @@ All examples are fictional. The draw summary is a guide to the example. The skil
 
 ## Other ways to use it
 
-**Find supporting documents.** Search project folders in Google Drive and Dropbox, Gmail attachments, or local PDF and email exports. The [document discovery guide](skills/construction-draw/references/discovery.md) shows how to scope a search and review missing evidence. Downloads stay in your private project directory. Local Tesseract OCR flags possible invoice and check matches for visual review.
+**Find supporting documents for internal reimbursements.** Search project folders in Google Drive and Dropbox, Gmail attachments, or local PDF and email exports. The [document discovery guide](skills/construction-draw/references/discovery.md) shows how to scope a search and review missing evidence. Downloads stay in your private project directory. Local Tesseract OCR flags possible invoice and check matches. A person can [review the scans](skills/construction-draw/references/discovery.md#confirm-scans) and rebuild the package with a separate decision record.
 
 **Internal rehab reimbursements.** Import the purchase log and payment register, match deposits and installments to each invoice, and collect supporting files into one PDF. The workbook separates cash, closing advances, unpaid commitments and budget authority. You also get an approval email draft. [See the workflow](skills/construction-draw/references/internal-rehab.md) and [fictional records](examples/internal-rehab).
 
@@ -68,7 +70,21 @@ It also looks for a waiver of the wrong type, retainage that is too low or above
 
 ## Your first five minutes
 
-You need Claude Code, or another AI tool that can run programs on your computer, and Python 3.10 or later ([free download](https://www.python.org/downloads/)).
+Try a complete draw before connecting an account. Download and extract the repository. Open a terminal in that folder with [Python 3.10 or newer](https://www.python.org/downloads/). On Windows use `py` instead of `python3`.
+
+```sh
+python3 start.py
+```
+
+Choose 1 for setup. This installs Python dependencies in a private environment and checks the public form sources. Install LibreOffice Calc for verified Excel output. Tesseract with English is optional for scan suggestions. Then run the five-minute demo.
+
+```sh
+python3 start.py --demo
+```
+
+The demo copies fictional invoices, payment evidence, loan records and a lender spreadsheet into a fresh temporary folder. It prints the location. Expect $185,000 in costs, $12,000 in owner equity and a $173,000 lender request. Check the equity proof reminder. The delivery ZIP includes the spreadsheets and the PDF with the printed bank schedule. Nothing is sent. First-time downloads can take longer than five minutes.
+
+### Work with an AI assistant
 
 **1. Install.** In Claude Code, type these two lines:
 
@@ -77,7 +93,7 @@ You need Claude Code, or another AI tool that can run programs on your computer,
 /plugin install construction-draw@construction-draw-skill
 ```
 
-In another AI tool, download this repo (<https://github.com/kdoble/construction-draw-skill>, button **Code**, then **Download ZIP**) and tell the AI: "Read AGENTS.md and follow it."
+For another AI tool, open the extracted folder and select the construction draw skill. Keep live project files in a separate private directory.
 
 **2. Put your papers in one folder.** Invoices, the budget, the loan terms, and the last draw if there was one.
 
@@ -149,7 +165,7 @@ python3 skills/construction-draw/scripts/draw.py build examples/construction-loa
 - **Not legal, accounting or lending advice.**
 - **Not an AIA document, and not affiliated with or endorsed by AIA, HUD, Fannie Mae or Freddie Mac.** If your lender requires the AIA form, buy it from AIA and enter the figures.
 - **The AI reads your invoices, and it can misread one.** Compare the cost list with the papers.
-- **The tool can check a paper against your figures only if the PDF has text.** It does not read scans or photos, and it tells you which papers it could not read.
+- **Scans require a person.** Internal reimbursement discovery uses local OCR to suggest matches. Only a person can confirm them. The construction loan and reserve workflows rely on PDF text for automatic checks. Inspect photos, handwriting, payment clearance and signatures yourself.
 - **It cannot tell a real signature, a true photo or a forged invoice.** Look at each page.
 - **It finds accidents, not fraud.** A person who sets out to rebuild every record can fool it. It also believes what is typed in a reason or an approval.
 - It believes the loan terms that you enter for the first draw. After that, a change needs a lender approval on record.
@@ -171,7 +187,7 @@ A rebuild moves the last output to `out_previous` and keeps earlier versions und
 
 ## Your files
 
-The normal build runs locally. Setup downloads dependencies and public form pages. The optional private Drive command uploads the selected delivery only when explicitly invoked. Your AI provider sees what you give the AI. Do not put real projects in a public repo.
+The normal build runs locally. Setup downloads dependencies and public form pages. Optional discovery reads the folders and Gmail queries you select. It saves private copies, including unmatched PDFs and any review previews. A synced folder may upload those copies. See [security and storage](SECURITY.md). The optional private Drive command uploads the selected delivery only when explicitly invoked. Your AI provider sees what you give the AI. Do not put real projects in a public repo.
 
 LibreOffice is free and required for automatic printing of lender spreadsheets. It is optional for a basic build. With it, the tool works out the Excel file a second time and compares the totals to the cent.
 

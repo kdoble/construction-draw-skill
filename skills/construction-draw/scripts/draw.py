@@ -2,6 +2,8 @@
 """Check, build and close construction draws.
 
   python3 draw.py intake PROJECT N     show missing papers and changes before building
+  python3 draw.py discover PROJECT N SOURCES       find supporting PDFs and build a private draft
+  python3 draw.py review-scans PROJECT N SOURCES   inspect scans, record decisions and rebuild
   python3 draw.py rehab PROJECT N      prepare an internal reimbursement from rehab.json and two registers
   python3 draw.py deliver PROJECT N    assemble verified outputs, printed lender schedules and ZIP locally
   python3 draw.py check  PROJECT N     list open items. Writes nothing
@@ -777,12 +779,15 @@ class Job:
 
 
 def main(argv):
-    if (len(argv) == 3 and argv[0] == "rehab") or (len(argv) == 4 and argv[0] == "discover"):
+    if (len(argv) == 3 and argv[0] == "rehab") or (len(argv) == 4 and argv[0] in ("discover", "review-scans")):
         try:
             from rehab import Rehab
             review = Rehab(*argv[1:])
             if review.discovery:
                 print("Private inventory:", review.discovery.folder / "inventory.json")
+            if argv[0] == "review-scans":
+                from review_scans import interactive
+                interactive(review)
             folder = review.build()
             print(f"{money(review.total)} requested. {len(review.issues)} open items. Review {folder}")
             return 0 if review.ok else 1

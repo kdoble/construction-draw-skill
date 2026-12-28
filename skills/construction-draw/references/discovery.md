@@ -29,6 +29,21 @@ Discovery renders PDF pages locally when text extraction is empty or a substanti
 
 The private OCR review.txt lists possible matches by file hash prefix. The fields indicate whether the expected identifier, vendor or amount appeared in the image. For Card-prefixed references, receipt_suffix means a labeled transaction or receipt number ends in the expected five or more digits and the expected amount appeared. This is a partial match. An amount may be a line item. An identifier may occur elsewhere on the page. Compare against inventory.json and the original, including payee, number, amount, draw and clearance. No raw OCR transcript is saved. Missing OCR software, timeouts and unreadable scans need manual review. Only the discovery command produces OCR suggestions. Neither workflow treats a recognized scan as permission to attach or approve it. A separately matched text original can still be included.
 
+## Confirm scans
+
+For internal reimbursements only, run this in a human-operated terminal from the extracted repository. Use the same project, draw and source file used for discovery.
+
+```sh
+python3 skills/construction-draw/scripts/draw.py review-scans PROJECT 2 sources.local.json
+```
+
+This starts a fresh discovery and may download the scoped PDFs again. For a local-only review, point the source file at an isolated folder containing the original PDFs with their original names. Do not rename a wrong-draw file to clear a conflict.
+
+1. Enter your name. Open each printed Inspect PDF path. Review every page against the property, draw, invoice, vendor, amount, date, signature and payment record.
+2. Confirm only when satisfied. Type CONFIRM followed by a space and the six-digit code on the final preview page. Type REJECT to decline or press Enter to defer. Never ask an AI to enter a decision.
+3. A conflicting draw, used file, unresolved pinned path or competing text match requires correcting the source first. An invalid code stops the session. The private discovery folder retains decisions made so far.
+4. Review the fresh Excel evidence tab, PDF index, checklist and approval draft. Only confirmed scans are added beside automatic matches. Other holds remain. The separate Scan decisions.jsonl records who reviewed which file, when, the amounts, input fingerprints and decisions. Do not send this log or the previews to a lender. Decisions do not carry over to another run.
+
 ## Run and review
 
 ```sh

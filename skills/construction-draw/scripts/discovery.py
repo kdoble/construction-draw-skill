@@ -146,7 +146,9 @@ class Discovery:
                     or len(PdfReader(str(path)).pages) > READ_PAGES
                     or wrong_draw(str(path.relative_to(self.folder.parent))+" "+words_in(path), self.draw)):
                 review.append(digest)
-        self.decisions[title] = {"candidates": sorted(hits), "review_only": review, "ocr": signals}
+        self.decisions[title] = {"candidates": sorted(hits), "review_only": review, "ocr": signals,
+                                 "vendor": vendor, "reference": ident, "cents": amount,
+                                 "pinned": [sha(p) for p in existing] if pinned else None}
         self.decisions[title]["leads"] = [
             {"reference": row["reference"], "name": row["name"],
              "wrong_draw": wrong_draw(row["name"], self.draw)}
