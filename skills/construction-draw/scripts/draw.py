@@ -777,10 +777,12 @@ class Job:
 
 
 def main(argv):
-    if len(argv) == 3 and argv[0] == "rehab":
+    if (len(argv) == 3 and argv[0] == "rehab") or (len(argv) == 4 and argv[0] == "discover"):
         try:
             from rehab import Rehab
-            review = Rehab(argv[1], argv[2])
+            review = Rehab(*argv[1:])
+            if review.discovery:
+                print("Private inventory:", review.discovery.folder / "inventory.json")
             folder = review.build()
             print(f"{money(review.total)} requested. {len(review.issues)} open items. Review {folder}")
             return 0 if review.ok else 1

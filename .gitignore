@@ -16,3 +16,5 @@ examples/**/out_archive_*/
 **/funding.json
 **/Funding-*.xlsx
 **/review-[0-9]*-*/
+**/discovery-*/
+**/sources.local.json

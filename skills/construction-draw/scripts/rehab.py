@@ -114,17 +114,26 @@ def matched(text, role, vendor, ident, amount):
     label = r"(?:check|chk|payment|reference|ref|wire|ach)" if role == "payment" else r"(?:invoice|inv|receipt|order)"
     ids = re.findall(r"\b" + label + r"\b[ \t]*(?:(?:no\.?|number|id)\s*)?[#:\s]*([A-Z0-9][\w-]*\d[\w-]*|\d)", text, re.I)
     if ids:
-        if key(ident) not in {key(v) for v in ids}:
+        if {key(v) for v in ids} != {key(ident)}:
             return False
     elif role == "payment" or not has_number(text, ident):
         return False
+    if re.search(r"(?:\(|[-−])\s*\$?\s*[\d,]+\.\d{2}|\bcredit memo\b", text, re.I):
+        return False
+    if re.search(r"\b(?:bill(?:ed)? to|customer|ship to)\s*:?\s*" +
+                 re.escape(str(vendor)), text, re.I):
+        return False
+    party = r"vendor|supplier" if role == "invoice" else r"payee|pay to the order of"
+    for label in re.findall(r"\b(?:"+party+r")\b[ \t:]+([^\n]+)", text, re.I):
+        if not key(label).startswith(key(vendor)):
+            return False
     amounts = re.findall(r"(?<![\d.,\-])(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?!\d)", text)
     totals = re.findall(r"\b(?:grand total|total|amount paid|payment amount|check amount)\s*:?\s*\$?\s*([\d,]+\.\d{2})(?!\d)", text, re.I)
     return {cents(v) for v in (totals or amounts)} == {amount}
 
 
 class Rehab:
-    def __init__(self, folder, n):
+    def __init__(self, folder, n, sources=None):
         self.root = Path(folder).resolve()
         self.config = p = load(local(self.root, "rehab.json"))
         self.n = number(n)
@@ -140,7 +149,13 @@ class Rehab:
         self.import_rows()
         self.compare_bank()
         self.reconcile()
+        self.discovery = None
+        if sources is not None:
+            from discovery import Discovery
+            self.discovery = Discovery(self.root, sources, self.n)
         self.collect()
+        if self.discovery:
+            self.discovery.save(self)
 
     @property
     def ok(self):
@@ -367,6 +382,8 @@ class Rehab:
                 if group in paths:
                     f = (base / paths[group]).resolve()
                     matches = [f] if f.is_relative_to(base) and f.is_file() else []
+                if self.discovery:
+                    matches = self.discovery.find(title, role, vendor, ident, amount, matches, group in paths)
                 status, digest = "Missing or ambiguous", ""
                 if len(matches) == 1:
                     f = matches[0]
