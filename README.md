@@ -34,6 +34,12 @@ All examples are fictional. The draw summary is a guide to the example. The skil
 
 ## Other ways to use it
 
+**Internal rehab reimbursements.** Import the purchase log and payment register, match deposits and installments to each invoice, and collect supporting files into one PDF. The workbook separates cash, closing advances, unpaid commitments and budget authority. You also get an approval email draft. [See the workflow](skills/construction-draw/references/internal-rehab.md) and [fictional records](examples/internal-rehab).
+
+```sh
+python3 skills/construction-draw/scripts/draw.py rehab examples/internal-rehab 2
+```
+
 **Contractors** can [prepare a pay application](docs/samples/pay-application.pdf) without a loan file. The continuation sheet breaks down prior work, current work, stored materials and retainage by trade.
 
 **Owners and asset managers** can [request $50,125 from a replacement reserve](docs/samples/reserve-request.pdf). In this example, roofing and HVAC account for $49,250. An $875 water heater falls outside the approved schedule and needs review. The projected balance after funding is $169,641.10.

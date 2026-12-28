@@ -2,6 +2,7 @@
 """Check, build and close construction draws.
 
   python3 draw.py intake PROJECT N     show missing papers and changes before building
+  python3 draw.py rehab PROJECT N      prepare an internal reimbursement from rehab.json and two registers
   python3 draw.py deliver PROJECT N    assemble verified outputs, printed lender schedules and ZIP locally
   python3 draw.py check  PROJECT N     list open items. Writes nothing
   python3 draw.py build  PROJECT N     write the package. It is marked DRAFT while a STOP item is open
@@ -776,6 +777,16 @@ class Job:
 
 
 def main(argv):
+    if len(argv) == 3 and argv[0] == "rehab":
+        try:
+            from rehab import Rehab
+            review = Rehab(argv[1], argv[2])
+            folder = review.build()
+            print(f"{money(review.total)} requested. {len(review.issues)} open items. Review {folder}")
+            return 0 if review.ok else 1
+        except Exception as exc:
+            print(f"Cannot prepare reimbursement: {exc}", file=sys.stderr)
+            return 2
     if not (len(argv) == 3 and argv[0] in ("check", "build", "close", "values", "intake", "deliver") or len(argv) in (4, 5) and argv[0] == "paid"):
         print(__doc__)
         return 2
