@@ -7,3 +7,6 @@ examples/**/out/
 examples/**/out_new/
 examples/**/out_previous/
 /projects/
+
+examples/**/out_new_*/
+examples/**/out_archive_*/

@@ -1,53 +1,56 @@
 # Construction Draw
 
-![Catch it before your lender does. A page of STOP items from a sample draw with planted mistakes.](docs/images/hero.png)
+Build a construction loan draw, contractor pay application or replacement reserve request from the paperwork you already have. The skill reconciles invoices with the budget and prior draws, calculates retainage and flags missing documents before you submit.
 
-A construction draw is a stack of paper that has to agree with itself. The invoices have to match the budget. The pay application has to match the contract. The lien waivers have to match the money, with the right date, on the right form. One wrong number can bring the whole thing back to you, and your contractor still wants to know where the check is.
+[**Open the 16-page sample draw**](docs/samples/maple-draw.pdf) · [Excel workbook](docs/samples/maple-draw.xlsx) · [Quick start](#your-first-five-minutes)
 
-This tool builds the stack, then tries to pick it apart.
+![Maple Example Apartments draw 2. The owner contributes $12,000 and requests $173,000 from the bank to cover $185,000 of costs.](docs/images/draw-guide.png)
 
-Give your AI the invoices, the budget and the loan terms. You get one PDF, an Excel file, the lien waivers, and your lender's own form filled in if you supply it. If something is missing or a number does not add up, the package is marked DRAFT and you get a list of what to fix.
+> [!WARNING]
+> **Before you sign a lien waiver**
+>
+> WARNING: Signing a lien waiver can give up your right to collect through a lien. Ask whether the lender requires its own form. If so, obtain that form instead of substituting this template. Check state law even when the lender supplies the form. Verify the amount, through date, unpaid retainage, exceptions and rights released. Check whether this is a progress or final waiver. Do not sign an unconditional waiver until the payment has cleared. No attorney has reviewed these templates. This tool does not give legal advice. If anything is unclear, consult your own attorney before signing or relying on a waiver.
 
-**It never signs, notarizes, sends or pays. You do.**
+## Follow the money through one draw
 
-**Who it is for**
+At Maple Example Apartments, the contractor has earned **$357,000** to date. Subtract $17,850 in retainage and $161,500 previously certified. That leaves **$177,650** due this month.
 
-- **Owners** with a construction loan: bank, bridge, private or HUD
-- **Owners** who need money from a reserve or repair escrow: Fannie Mae, Freddie Mac, HUD and others
-- **Contractors** who need a pay application and waivers, and have no loan to deal with
+The owner adds a $6,500 design invoice and an $850 title update. That brings February costs to **$185,000**. The owner has $12,000 of required equity left to contribute, so the bank request is **$173,000**.
 
-**Lien waivers:** Have your own attorney review every lien waiver before anyone signs it or relies on it. This tool does not give legal advice. Lien laws differ by state and can change. No attorney has reviewed the waivers in this tool.
+| Open a sample | What to check |
+|---|---|
+| [Draw summary](docs/samples/draw-guide.pdf) | See how three bills split between the owner and the bank. |
+| [Complete draw package](docs/samples/maple-draw.pdf) | Pages 1 to 4 show the request, budget, costs and checklist. Pages 5 to 7 show the pay application. Pages 8 to 16 contain supporting papers. |
+| [Design invoice D-102](docs/samples/design-invoice.pdf) | Follow the $6,500 charge from the invoice to budget code 200 on page 3. |
+| [Excel workbook](docs/samples/maple-draw.xlsx) and [filled bank form](docs/samples/bank-form.xlsx) | Check the formulas and compare the funding split to the bank's own layout. |
 
-## We broke one on purpose
+![The borrower's request and contractor's continuation sheet from the sample draw.](docs/images/clean-package.png)
+
+**One item still needs review.** The borrower should have proof of the $12,000 equity payment ready. The skill lists that in `READ_FIRST.txt`. It never signs, notarizes, submits or pays.
+
+All examples are fictional. The draw summary is a guide to the example. The skill generated the package from the [construction loan example](examples/construction-loan) with redesigned sample invoices and reports. The sample signatures have no legal effect.
+
+## Other ways to use it
+
+**Contractors** can [prepare a pay application](docs/samples/pay-application.pdf) without a loan file. The continuation sheet breaks down prior work, current work, stored materials and retainage by trade.
+
+**Owners and asset managers** can [request $50,125 from a replacement reserve](docs/samples/reserve-request.pdf). In this example, roofing and HVAC account for $49,250. An $875 water heater falls outside the approved schedule and needs review. The projected balance after funding is $169,641.10.
+
+For a HUD reserve request, the skill fills the HUD-9250 and leaves certification to the borrower.
+
+<img src="docs/images/hud-9250.png" width="620" alt="HUD-9250 showing sample project details.">
+
+## What stops a submission
 
 `examples/broken-draw` is a made-up $191,500 draw with mistakes planted in it. One invoice was already in the last draw. The stated total is $7,350 short. A waiver has the wrong amount, another one is missing, and a dog park got into the contract with no approval on record.
 
-Here is what the tool said about it:
+The checklist flags 14 STOP items and 8 REVIEW items.
 
 ![The checklist page of the broken sample draw, stamped DRAFT, OPEN ITEMS REMAIN, DO NOT SEND. It lists 14 STOP items and 8 REVIEW items.](docs/images/draft-checklist.png)
 
-STOP means do not send it. REVIEW means a person should look.
+**STOP** keeps the package in draft. **REVIEW** calls for judgment and does not block the package. Read both before signing.
 
 It also looks for a waiver of the wrong type, retainage that is too low or above a state limit, work billed past the contract, a loan with too little left to finish the job, and a form that is out of date. If an invoice names another job site, the tool asks you to look.
-
-## What a clean one looks like
-
-![Two pages from a clean sample package: the draw request that the borrower signs, and the contractor's continuation sheet.](docs/images/clean-package.png)
-
-Two of the 16 pages from the clean sample: the request that the borrower signs, and the contractor's sheet behind it. The signature lines are blank. That part needs a person.
-
-| File | What it is |
-|---|---|
-| `READ_FIRST.txt` | What is open, who signs, what was left out |
-| `draw_02_package.pdf` | The request, budget, pay application, invoices and proof, in one file |
-| `1_request.pdf`, `2_pay_application.pdf` | Two parts of that package on their own |
-| `draw_02.xlsx` | The same numbers with live formulas |
-| `waivers_to_sign` | A lien waiver for each vendor that must still sign |
-| `lender_...` | The lender's own form with this draw's figures, if you gave one |
-
-HUD reserve request? It fills in the HUD-9250 and leaves the certification for you.
-
-<img src="docs/images/hud-9250.png" width="620" alt="The top of a HUD-9250 form, filled in with sample project details.">
 
 ## Your first five minutes
 
@@ -76,7 +79,7 @@ The first time, the AI sets up the tool and checks every form. Then it reads you
 
 **4. Read `READ_FIRST.txt`.** It gives the total, what is missing, who must sign, and which waivers to get. Then look at every page of the PDF.
 
-## The forms stay current
+## How the tool checks for form changes
 
 At setup, the tool compares its forms with the official pages: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If its wording is no longer there, it blocks any package that uses that form. After 30 days it blocks the package until the check is run again, and it gives the command. It checks only that its own wording is still there, so it can miss a sentence added next to it.
 
@@ -135,6 +138,12 @@ python3 skills/construction-draw/scripts/draw.py build examples/construction-loa
 - An invoice total is compared with the largest amount on the paper. If another, larger figure is printed there, too high an amount can pass as REVIEW.
 - For a HUD advance it counts three different bids and compares prices. It does not read what each bid covers.
 - It does not track waivers from subcontractors.
+
+## Closing a draw
+
+Keep generated files intact in `out`. Save signed or edited copies separately. Before closing, the command compares the original outputs with their recorded fingerprints. Older builds need a rebuild and comparison to the submitted package. This check cannot prove what someone sent.
+
+A rebuild moves the last output to `out_previous` and keeps earlier versions under `out_archive_*`. These contain confidential papers and take disk space. Keep the entire project in private storage.
 
 ## Your files
 

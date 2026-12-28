@@ -1,2 +1,4 @@
 # Never change line endings. Closed draws are checked against the exact bytes of their files.
 * -text
+
+*.pdf binary

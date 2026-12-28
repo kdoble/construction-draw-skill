@@ -251,7 +251,8 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
         add("STOP", "stated-total", f"The stated total is {money(cents(data['stated_total']))}. The lines add to {money(draw.total)}.")
     if last and (draw.deposits < last.get("deposits", 0) or draw.interest < last.get("interest", 0)):
         add("STOP", "deposits-went-down", "Deposits and interest are totals since the opening balance. They are less than on the last request.")
-    typed = draw.total > draw.opening - draw.previous  # this request needs deposits that somebody typed in
+    minimum = not_negative(acct.get("minimum_balance") or 0, "reserve.minimum_balance")
+    typed = draw.total + minimum > draw.opening - draw.previous
     if data.get("lender_balance") is None:
         add("STOP" if typed else "REVIEW", "lender-balance-missing", f"No lender balance was entered. {money(draw.deposits + draw.interest)} of deposits and interest is typed in and not proven."
             + (" This request needs that money." if typed else ""))
@@ -264,7 +265,7 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
             add("STOP", "item-over-budget", f"Item {code} {i['description']} is {money(i['previous'] + i['this'])} against {money(i['budget'])}.")
     if draw.closing < 0:
         add("STOP", "reserve-short", f"The request is {money(draw.total)}. The account has {money(draw.available)}. It is short by {money(-draw.closing)}. Leave out lines, or wait for more deposits.")
-    elif acct.get("minimum_balance") and draw.closing < cents(acct["minimum_balance"], "reserve.minimum_balance"):
+    elif draw.closing < minimum:
         add("STOP", "below-minimum-balance", f"The balance would be {money(draw.closing)}. The loan minimum is {money(cents(acct['minimum_balance']))}.")
     if program == "hud" and not project.get("narrative"):
         add("REVIEW", "narrative-missing", "HUD-9250 asks for a short text that says what the money is for and why the work is needed. Write it in narrative in project.json.")

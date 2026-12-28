@@ -400,6 +400,10 @@ class Job:
     @property
     def ok(self): return not any(f["level"] == "STOP" for f in self.findings)
 
+    @property
+    def waiver_warning(self):
+        return DISCLAIMER.replace("the lender", "the owner") if self.main is self.app else DISCLAIMER
+
     def report(self):
         rows = [f"{self.project.get('name')}, {'application' if self.main is self.app else 'draw'} {self.n}: {money(self.total)}"]
         rows += [f"{f['level']:6} {f['rule']}: {f['text']}" for f in self.ordered]
@@ -411,7 +415,7 @@ class Job:
         """Write to a new folder first. A failure never leaves half a package."""
         import documents as D
         from waivers import fill
-        new = self.dir / "out_new"
+        new = Path(tempfile.mkdtemp(prefix="out_new_", dir=self.dir))
         try:
             return self.write(D, fill, new)
         except BaseException:  # never leave half a package behind
@@ -420,8 +424,6 @@ class Job:
 
     def write(self, D, fill, new):
         out, old = self.dir / "out", self.dir / "out_previous"
-        if new.exists():
-            shutil.rmtree(new)
         (new / "waivers_to_sign").mkdir(parents=True)
         slug = f"draw_{self.n:02d}"
         lender = None if self.reserve or self.main is self.app else self.main
@@ -491,16 +493,25 @@ class Job:
         pages = D.merge(new / f"{tag}{slug}_package.pdf", parts + self.attach)
         block = lambda title, rows: f"\n{title}:\n" + "\n".join(rows) + "\n" if rows else ""
         forms_made = [f"- {tag}{x}" + ("" if x.lower().endswith(".pdf") else (". Send this file beside the package" if self.ok else ". This draft must not be sent")) for x in self.lender_filled]
-        text = (self.report() + f"\n\nExcel: {checked}\nPackage: {pages} pages\n" + block("Who must sign", self.signers())
-                + block("Lender's own form, filled. Look at each figure on it", forms_made) + block("Waivers to sign", notes) + (f"\nLien waivers: {DISCLAIMER}\n" if notes or self.data.get("waivers") else "") + block("Left out of this draw", [f"- {x[0]}: {', '.join(str(v) for v in x[1:4] if v)}{'. ' if any(x[1:4]) else ''}{x[4]}" for x in self.excluded])
+        warning = self.waiver_warning + "\n\n" if notes or self.data.get("waivers") else ""
+        text = (warning + self.report() + f"\n\nExcel: {checked}\nPackage: {pages} pages\n" + block("Who must sign", self.signers())
+                + block("Lender's own form, filled. Look at each figure on it", forms_made) + block("Waivers to sign", notes) + block("Left out of this draw", [f"- {x[0]}: {', '.join(str(v) for v in x[1:4] if v)}{'. ' if any(x[1:4]) else ''}{x[4]}" for x in self.excluded])
                 + block("Forms checked against the official source", self.form_notes()))
         (new / "READ_FIRST.txt").write_text(text, encoding="utf-8")
-        (new / ".build.json").write_text(json.dumps({**self.fingerprint(), "clean": self.ok}), encoding="utf-8")
-        if out.exists():
-            if old.exists():
-                shutil.rmtree(old)
+        manifest = {**self.fingerprint(), "clean": self.ok, "outputs": self.outputs(new)}
+        (new / ".build.json").write_text(json.dumps(manifest), encoding="utf-8")
+        moved = out.exists()
+        if moved:
+            if old.exists() or old.is_symlink():
+                archive = Path(tempfile.mkdtemp(prefix="out_archive_", dir=self.dir))
+                old.rename(archive / "out_previous")
             out.rename(old)
-        new.rename(out)
+        try:
+            new.rename(out)
+        except OSError:
+            if moved and not out.exists():
+                old.rename(out)
+            raise
         return text + f"\nWritten to {out}"
 
     def about(self):
@@ -569,15 +580,29 @@ class Job:
         lender = {str(x[k]): sha(self.root / x[k]) for x in self.project.get("lender_forms") or [] for k in ("form", "map") if x.get(k) and (self.root / x[k]).is_file()}
         return {"project": data_sha(self.root / "project.json"), "inputs": self.inputs(self.n), "lender_forms": lender, "total": self.total}
 
+    @staticmethod
+    def outputs(folder):
+        return {f.relative_to(folder).as_posix(): sha(f) for f in folder.rglob("*")
+                if f.is_file() and f != folder / ".build.json" and not f.name.startswith(".")}
+
     def was_built(self):
         """Only what was built and sent can be closed."""
         f = self.dir / "out" / ".build.json"
         then = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
         clean = then.pop("clean", None) if then else None
+        outputs = then.pop("outputs", None) if then else None
         if then == json.loads(json.dumps(self.fingerprint())) and not clean:
             raise DrawError("The last package that was built is a DRAFT. READ_FIRST.txt says why. Run build again, and send the clean package. Then close")
         if then != json.loads(json.dumps(self.fingerprint())):
             raise DrawError(("No package was built for this draw. " if not then else "The project files changed after the last build, so the package that you sent can hold other figures. ") + "Run build, look at the new package, and send that one. Then close")
+
+        if not outputs:
+            raise DrawError("This build has no output record. Rebuild and compare it with the submitted documents before closing.")
+        current = self.outputs(f.parent)
+        changed = sorted(name for name, digest in outputs.items() if current.get(name) != digest)
+        if changed:
+            raise DrawError("Generated output changed or missing: " + ", ".join(changed) +
+                            ". Compare with the submitted package and restore the original files before closing.")
 
     def paid(self, name: str, amount=None) -> str:
         """After the money for a closed draw arrived: the unconditional waiver for it. This is also the last step of a job."""
@@ -621,8 +646,8 @@ class Job:
             out = out.with_name(f"{out.stem}_{got // 100}_{got % 100:02d}.pdf")
         D.waiver_pdf(out, w)
         mark_unsigned(out)
-        (folder / "READ_BEFORE_SIGNING.txt").write_text(DISCLAIMER + "\n", encoding="utf-8")
-        return "\n".join([f"Wrote {out}", f"Unconditional {'final' if last else 'progress'} waiver, {people[vk]['name']}, {money(got)}, through {record['period_to']}, form {w['form'] or 'general'}.", "Get it signed only when the money is in the vendor's bank account." + (" A final waiver gives up all lien rights." if last else ""), *([f"This was to be the final payment, but {money(rest)} of it is still owed. So this is a progress waiver. Get the final waiver only after all the money arrived."] if rest else []), *w["notes"], DISCLAIMER,
+        (folder / "READ_BEFORE_SIGNING.txt").write_text(self.waiver_warning + "\n", encoding="utf-8")
+        return "\n".join([self.waiver_warning, "", f"Wrote {out}", f"Unconditional {'final' if last else 'progress'} waiver, {people[vk]['name']}, {money(got)}, through {record['period_to']}, form {w['form'] or 'general'}.", "Get it signed only when the money is in the vendor's bank account." + (" A final waiver gives up all lien rights." if last else ""), *([f"This was to be the final payment, but {money(rest)} of it is still owed. So this is a progress waiver. Get the final waiver only after all the money arrived."] if rest else []), *w["notes"],
                           *([f"Fill by hand: {', '.join(BLANKS.get(b, b.replace('_', ' ')) for b in w['blanks'])}"] if w["blanks"] else [])])
 
     def signers(self):
@@ -680,7 +705,7 @@ class Job:
                 D.stamp(folder / name)
             else:
                 mark_unsigned(folder / name)
-            (folder / "READ_BEFORE_SIGNING.txt").write_text(DISCLAIMER + "\n", encoding="utf-8")
+            (folder / "READ_BEFORE_SIGNING.txt").write_text(self.waiver_warning + "\n", encoding="utf-8")
             notes.append("\n    ".join([line + f": {name}, form {w['form'] or 'general'}" + (". DRAFT. The amounts are not final. Do not get it signed" if draft else "")] + w["notes"] + ([f"Fill by hand: {', '.join(BLANKS.get(b, b.replace('_', ' ')) for b in w['blanks'])}"] if w["blanks"] else [])))
         return notes
 

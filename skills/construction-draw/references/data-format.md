@@ -24,7 +24,7 @@ Every field with "reason" or "approved_by" in its name lets an item pass, or tur
 | `name`, `address`, `borrower`, `lender`, `loan_number`, `architect` | A contractor can write `owner` in place of `borrower`, and leave out the loan fields |
 | `property` | `city`, `county`, `state` (two capital letters, the same as in `address`), `legal`, `residential` |
 | `contractor` | `name`, `address`, `phone`, `work`, `contract_date`, `final` (true when this application pays the last of the contract, retainage included. The tool stops if money is still left), `retainage_escrow` {`bank`, `deposited`} for Tennessee |
-| `loan` | `amount`, `equity`, `equity_first`, `minimum_draw`, `days_between_draws`. For a rehab holdback, `amount` is the holdback, not the whole loan |
+| `loan` | `amount`, `equity`, `equity_first`, `minimum_draw`, `days_between_draws`. The minimum applies to positive lender proceeds after equity and includes any prior shortfall requested again. For a rehab holdback, `amount` is the holdback, not the whole loan |
 | `retainage_required` | `work`, `stored`, `clause`. See `retainage.md` |
 | `photos_required` | true if the lender asks for a photo of each construction cost |
 | `budget[]` | `code`, `description`, `category` (hard, soft, contingency, reserve), `original` |

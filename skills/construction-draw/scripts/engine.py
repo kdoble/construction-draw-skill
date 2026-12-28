@@ -219,7 +219,7 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
             if number in approved:
                 raise DrawError(f"change order {number}: number is used twice")
             cos, approved[number] = cos + amount, amount
-            if not co.get("approved_by") or not co.get("date"):
+            if not str(co.get("approved_by") or "").strip() or not co.get("date"):
                 unsigned.append((number, amount))
             elif day(co["date"], f"change order {number} date") > today():
                 ahead.append((number, co["date"]))
@@ -231,6 +231,12 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
     app.findings = check(app, prior, first)
     app.findings += [{"level": "STOP", "rule": "change-order-no-approver", "text": f"Change order {n} for {money(a)} is marked approved, but approved_by or date is empty."} for n, a in unsigned]
     app.findings += [{"level": "STOP", "rule": "date-in-future", "text": f"Change order {n} is marked approved on {d}. That day has not come yet."} for n, d in ahead]
+    for co in app.other_changes:
+        if co.get("status") == "approved" and co.get("date"):
+            approved_on = day(co["date"], "change order date")
+            if day(app.period_to, "period_to") < approved_on <= today():
+                app.findings.append({"level": "REVIEW", "rule": "approval-after-period",
+                    "text": f"Change order {co.get('number')} was approved on {approved_on}, after {app.period_to}. Confirm it belongs in this period."})
     return app
 
 
