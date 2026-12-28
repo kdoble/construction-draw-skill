@@ -50,19 +50,21 @@ def main():
             print("STOP: %s has files that this tool did not make. Move them, or set CONSTRUCTION_DRAW_HOME to another folder. Then run this again." % folder)
             return 2
         print("1 of 3. Making a private Python in %s" % folder)
-        if subprocess.call([python, "-m", "venv", "--clear", folder]):
+        if subprocess.call([python, "-m", "venv", folder]):
             print("STOP: the private Python could not be made. On Ubuntu or Debian, install python3-venv first. Then run this again.")
             return 2
-        open(os.path.join(folder, MINE), "w").close()  # only a folder with this mark is ever emptied
+        open(os.path.join(folder, MINE), "w").close()
     print("2 of 3. Adding the parts that the tool needs")
     if subprocess.call([mine, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "-r", os.path.join(os.path.dirname(HERE), "requirements.txt")]):
         print("STOP: a part could not be downloaded. Check the internet connection. Then run this again.")
         return 2
     print("3 of 3. Checking each form against its official source\n", flush=True)
-    if subprocess.call([mine, os.path.join(HERE, "forms.py"), "check"]) not in (0, 1):
+    forms_result = subprocess.call([mine, os.path.join(HERE, "forms.py"), "check"])
+    if forms_result not in (0, 1):
         return 2
-    print("\nREADY. The tool is set up." + ("" if shutil.which("soffice") or os.path.exists("/Applications/LibreOffice.app") else
-          " LibreOffice is not on this computer. The tool works without it, but it cannot test the Excel totals a second time."))
+    if forms_result:
+        print("FORM HOLD. Python installed. Some forms could not be verified. Affected draws remain blocked.")
+    print("\nPython setup complete. Review the form results above. Run start.py --check for Excel and OCR readiness.")
     return 0
 
 

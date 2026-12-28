@@ -1,5 +1,9 @@
 # Contributing
 
+Start a branch from main. Reproduce the issue on a copy of a fictional example. Add a test that fails before the fix and passes afterward. Document each changed command, update CHANGELOG.md and follow the [release checklist](docs/release.md). Run the staged privacy check before every commit. For private reports see [SECURITY.md](SECURITY.md).
+
+Include the affected workflow, operating system, Python version, tests and remaining limitations in the pull request. A reviewer should reproduce the change without access to any customer account.
+
 - Use made-up data only. Never post a real invoice, waiver or address.
 - Each new rule needs a bad case in `tests/test_rules.py`. The suite fails if a rule has none.
 - Never reword official waiver text. Change `waivers/source` with its address and date, then run `python3 tools/make_waiver_forms.py`.

@@ -16,5 +16,11 @@ examples/**/out_archive_*/
 **/funding.json
 **/Funding-*.xlsx
 **/review-[0-9]*-*/
+**/.incomplete-review-*/
 **/discovery-*/
 **/sources.local.json
+**/connections.local.json
+.env
+.env.*
+**/Scan decisions.jsonl
+**/Inspect-*.pdf
