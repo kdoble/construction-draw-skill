@@ -112,7 +112,12 @@ def matched(text, role, vendor, ident, amount):
     if not amount or not has_number(text, vendor):
         return False
     label = r"(?:check|chk|payment|reference|ref|wire|ach)" if role == "payment" else r"(?:invoice|inv|receipt|order)"
-    ids = re.findall(r"\b" + label + r"\b[ \t]*(?:(?:no\.?|number|id)\s*)?[#:\s]*([A-Z0-9][\w-]*\d[\w-]*|\d)", text, re.I)
+    # Bare mentions in prose must not absorb the next line's quantity.
+    if role == "invoice" and re.search(r"(?im)^[ \t]*(?:estimate|quotation|quote|proposal)\b", text):
+        return False
+    prefix = r"(?:^[ \t]*" + label + r"\b\s*|\b" + label + r"\b[ \t]*)"
+    ids = re.findall(prefix + r"(?:(?:no\.?|number|id|[#:])[#:\s]*)?([A-Z0-9][\w-]*\d[\w-]*|\d)\b",
+                     text, re.I | re.M)
     if ids:
         if {key(v) for v in ids} != {key(ident)}:
             return False
@@ -385,6 +390,8 @@ class Rehab:
                 if self.discovery:
                     matches = self.discovery.find(title, role, vendor, ident, amount, matches, group in paths)
                 status, digest = "Missing or ambiguous", ""
+                if self.discovery and not matches:
+                    status = self.discovery.reason(title)
                 if len(matches) == 1:
                     f = matches[0]
                     digest = sha(f)

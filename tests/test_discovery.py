@@ -56,6 +56,13 @@ class Sources(unittest.TestCase):
             self.assertFalse(matched(text,"invoice","Acme","123",50000))
         self.assertTrue(matched("Acme Invoice 123 Total $500.00","invoice","Acme","123",50000))
 
+    def test_invoice_prose_and_estimate(self):
+        def valid(text):
+            return matched(text, "invoice", "Acme", "123", 50000)
+        self.assertFalse(valid("Acme Invoice 123\nInvoice\n456\nTotal $500.00"))
+        self.assertFalse(valid("Estimate 123\nAcme Total $500.00"))
+        self.assertTrue(valid("Acme Invoice no.: 123\nbalance on another invoice\n1 $500.00\nTotal $500.00"))
+
     def test_email_and_bad_sibling(self):
         (self.folder/"payments/201.pdf").rename(self.case/"original.pdf")
         msg = EmailMessage()

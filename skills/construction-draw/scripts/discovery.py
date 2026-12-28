@@ -112,6 +112,23 @@ class Discovery:
             self.selected[next(iter(hits))].append(title)
         return list(hits.values())
 
+    def reason(self, title):
+        entry = self.decisions[title]
+        for digest in entry["review_only"]:
+            if digest in self.docs:
+                _, text, names = self.docs[digest]
+                if wrong_draw(" ".join(names)+" "+text, self.draw):
+                    return "Check draw number"
+                if not text.strip():
+                    return "Scan needs visual verification"
+        if entry["review_only"]:
+            return "Confirm vendor, identifier and amount"
+        if any(x["wrong_draw"] for x in entry["leads"]):
+            return "Listing conflicts with draw number"
+        if entry["leads"]:
+            return "Listed only. Obtain original"
+        return "Missing or ambiguous"
+
     def save(self, job):
         for titles in self.selected.values():
             if len(titles) > 1:
