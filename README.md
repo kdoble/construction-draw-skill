@@ -1,5 +1,10 @@
 # Construction Draw
 
+> [!WARNING]
+> **Before you sign a lien waiver**
+>
+> WARNING: Signing a lien waiver can give up your right to collect through a lien. Ask whether the lender requires its own form. If so, obtain that form instead of substituting this template. Check state law even when the lender supplies the form. Verify the amount, through date, unpaid retainage, exceptions and rights released. Check whether this is a progress or final waiver. Do not sign an unconditional waiver until the payment has cleared. No attorney has reviewed these templates. This tool does not give legal advice. If anything is unclear, consult your own attorney before signing or relying on a waiver.
+
 ![Catch it before your lender does. A page of STOP items from a sample draw with planted mistakes.](docs/images/hero.png)
 
 A construction draw is a stack of paper that has to agree with itself. The invoices have to match the budget. The pay application has to match the contract. The lien waivers have to match the money, with the right date, on the right form. One wrong number can bring the whole thing back to you, and your contractor still wants to know where the check is.
@@ -15,8 +20,6 @@ Give your AI the invoices, the budget and the loan terms. You get one PDF, an Ex
 - **Owners** with a construction loan: bank, bridge, private or HUD
 - **Owners** who need money from a reserve or repair escrow: Fannie Mae, Freddie Mac, HUD and others
 - **Contractors** who need a pay application and waivers, and have no loan to deal with
-
-**Lien waivers:** Have your own attorney review every lien waiver before anyone signs it or relies on it. This tool does not give legal advice. Lien laws differ by state and can change. No attorney has reviewed the waivers in this tool.
 
 ## We broke one on purpose
 

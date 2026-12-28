@@ -200,6 +200,9 @@ class Packages(Case):
         self.draw("build", p, 2); code, out = self.draw("close", p, 2); self.assertEqual(code, 0, out); self.assertIn("173,000.00", out)
     def test_the_attorney_note_is_with_the_waivers_and_not_on_them(self):
         from waivers import DISCLAIMER
+        self.assertTrue(DISCLAIMER.startswith("WARNING"))
+        for phrase in ("lender requires", "state law", "payment has cleared", "No attorney"):
+            self.assertIn(phrase, DISCLAIMER)
         flat = lambda s: " ".join(s.split())
         for f in ("README.md", "skills/construction-draw/SKILL.md", "skills/construction-draw/references/lien-waivers.md"): self.assertIn(DISCLAIMER, flat((ROOT / f).read_text()), f)
         self.assertLess((ROOT / "README.md").read_text().index(DISCLAIMER), 1500, "it must stand near the top")
@@ -208,7 +211,11 @@ class Packages(Case):
         q = self.copy("reserve-fannie-mae"); o = q / "draws/02/out"; self.edit(q / "draws/02/draw.json", lambda d: d.update(waivers=[])); self.draw("build", q, 2)
         self.assertIn(DISCLAIMER, (o / "READ_FIRST.txt").read_text()); self.assertEqual((o / "waivers_to_sign/READ_BEFORE_SIGNING.txt").read_text().strip(), DISCLAIMER)
         made = [*a.glob("*.pdf"), *(o / "waivers_to_sign").glob("*.pdf")]; self.assertEqual(len(made), 2)
-        for w in made: self.assertNotIn("your own attorney", flat(text(w)))
+        self.assertTrue((o / "READ_FIRST.txt").read_text().startswith(DISCLAIMER))
+        self.assertTrue(out.startswith(DISCLAIMER))
+        for w in made:
+            self.assertNotIn("your own attorney", flat(text(w)))
+            self.assertNotIn(DISCLAIMER, flat(text(w)))
     def test_close_says_what_is_open(self):
         p = self.copy("construction-loan"); self.edit(p / "draws/02/draw.json", lambda d: d.update(stated_total="1.00")); self.draw("build", p, 2); code, out = self.draw("close", p, 2); self.assertEqual(code, 2); self.assertIn("stated-total", out)
     def test_paid_writes_the_last_waiver(self):

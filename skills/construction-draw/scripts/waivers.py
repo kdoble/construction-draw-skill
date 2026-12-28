@@ -10,7 +10,7 @@ from pathlib import Path
 from engine import DrawError, money
 
 # Goes beside the waivers, never on them: several states set the exact words of the form.
-DISCLAIMER = "Have your own attorney review every lien waiver before anyone signs it or relies on it. This tool does not give legal advice. Lien laws differ by state and can change."
+DISCLAIMER = "WARNING: Signing a lien waiver can give up your right to collect through a lien. Ask whether the lender requires its own form. If so, obtain that form instead of substituting this template. Check state law even when the lender supplies the form. Verify the amount, through date, unpaid retainage, exceptions and rights released. Check whether this is a progress or final waiver. Do not sign an unconditional waiver until the payment has cleared. No attorney has reviewed these templates. This tool does not give legal advice. If anything is unclear, consult your own attorney before signing or relying on a waiver."
 
 FORMS = Path(__file__).parents[1] / "waivers" / "forms"
 STATUTORY = {"AZ", "CA", "FL", "GA", "MA", "MI", "MS", "MO", "NV", "TX", "UT", "WY"}

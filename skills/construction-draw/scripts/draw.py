@@ -489,8 +489,9 @@ class Job:
         pages = D.merge(new / f"{tag}{slug}_package.pdf", parts + self.attach)
         block = lambda title, rows: f"\n{title}:\n" + "\n".join(rows) + "\n" if rows else ""
         forms_made = [f"- {tag}{x}" + ("" if x.lower().endswith(".pdf") else (". Send this file beside the package" if self.ok else ". This draft must not be sent")) for x in self.lender_filled]
-        text = (self.report() + f"\n\nExcel: {checked}\nPackage: {pages} pages\n" + block("Who must sign", self.signers())
-                + block("Lender's own form, filled. Look at each figure on it", forms_made) + block("Waivers to sign", notes) + (f"\nLien waivers: {DISCLAIMER}\n" if notes or self.data.get("waivers") else "") + block("Left out of this draw", [f"- {x[0]}: {', '.join(str(v) for v in x[1:4] if v)}{'. ' if any(x[1:4]) else ''}{x[4]}" for x in self.excluded])
+        warning = DISCLAIMER + "\n\n" if notes or self.data.get("waivers") else ""
+        text = (warning + self.report() + f"\n\nExcel: {checked}\nPackage: {pages} pages\n" + block("Who must sign", self.signers())
+                + block("Lender's own form, filled. Look at each figure on it", forms_made) + block("Waivers to sign", notes) + block("Left out of this draw", [f"- {x[0]}: {', '.join(str(v) for v in x[1:4] if v)}{'. ' if any(x[1:4]) else ''}{x[4]}" for x in self.excluded])
                 + block("Forms checked against the official source", self.form_notes()))
         (new / "READ_FIRST.txt").write_text(text, encoding="utf-8")
         manifest = {**self.fingerprint(), "clean": self.ok, "outputs": self.outputs(new)}
@@ -642,7 +643,7 @@ class Job:
         D.waiver_pdf(out, w)
         mark_unsigned(out)
         (folder / "READ_BEFORE_SIGNING.txt").write_text(DISCLAIMER + "\n", encoding="utf-8")
-        return "\n".join([f"Wrote {out}", f"Unconditional {'final' if last else 'progress'} waiver, {people[vk]['name']}, {money(got)}, through {record['period_to']}, form {w['form'] or 'general'}.", "Get it signed only when the money is in the vendor's bank account." + (" A final waiver gives up all lien rights." if last else ""), *([f"This was to be the final payment, but {money(rest)} of it is still owed. So this is a progress waiver. Get the final waiver only after all the money arrived."] if rest else []), *w["notes"], DISCLAIMER,
+        return "\n".join([DISCLAIMER, "", f"Wrote {out}", f"Unconditional {'final' if last else 'progress'} waiver, {people[vk]['name']}, {money(got)}, through {record['period_to']}, form {w['form'] or 'general'}.", "Get it signed only when the money is in the vendor's bank account." + (" A final waiver gives up all lien rights." if last else ""), *([f"This was to be the final payment, but {money(rest)} of it is still owed. So this is a progress waiver. Get the final waiver only after all the money arrived."] if rest else []), *w["notes"],
                           *([f"Fill by hand: {', '.join(BLANKS.get(b, b.replace('_', ' ')) for b in w['blanks'])}"] if w["blanks"] else [])])
 
     def signers(self):

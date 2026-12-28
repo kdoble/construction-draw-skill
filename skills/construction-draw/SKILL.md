@@ -107,11 +107,11 @@ If a build fails, the last good package stays in `out`. Check the date on it.
 
 ## 6. Lien waivers
 
-Read `references/lien-waivers.md` first. Files are in `out/waivers_to_sign`.
+Check the loan documents for a required waiver form. If unclear, ask the user. If the lender requires its own form, request it and flag any generated alternative as unsuitable for signature. Never represent a generated template as lender-approved. Read `references/lien-waivers.md` first. Files are in `out/waivers_to_sign`.
 
 **Each time you prepare waivers, tell the user this, in these words:**
 
-> Have your own attorney review every lien waiver before anyone signs it or relies on it. This tool does not give legal advice. Lien laws differ by state and can change.
+> WARNING: Signing a lien waiver can give up your right to collect through a lien. Ask whether the lender requires its own form. If so, obtain that form instead of substituting this template. Check state law even when the lender supplies the form. Verify the amount, through date, unpaid retainage, exceptions and rights released. Check whether this is a progress or final waiver. Do not sign an unconditional waiver until the payment has cleared. No attorney has reviewed these templates. This tool does not give legal advice. If anything is unclear, consult your own attorney before signing or relying on a waiver.
 
 Do not add it to a waiver. Several states set the exact words of the form.
 
@@ -151,4 +151,4 @@ This locks the record and every file behind it. The next draw must tie to it. Ne
 - What you left out, and why
 - Which forms were checked, and when
 - That the tool cannot judge a signature or a photo. They must look at each page
-- That their own attorney must review every lien waiver, in the words of section 6
+- The full warning in section 6 whenever waivers are involved
