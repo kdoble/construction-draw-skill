@@ -26,6 +26,7 @@ import tempfile
 from pathlib import Path
 
 import forms
+import funding
 import official
 import template
 from decimal import Decimal
@@ -71,7 +72,7 @@ BLANKS = {"unpaid_waiver_amounts": "the amounts of earlier waivers that are not 
 
 
 class Job:
-    def __init__(self, folder: str, number: str):
+    def __init__(self, folder: str, number: str, *, report_only=False):
         if not str(number).isdigit() or not int(number):
             raise DrawError(f"{number!r} is not a draw number. Write it like this: draw.py check PROJECT 2")
         self.root, self.n = Path(folder).resolve(), int(number)
@@ -99,12 +100,25 @@ class Job:
             if not f.exists():
                 raise DrawError(f"Draw {i} is not closed. Run: draw.py close PROJECT {i}")
             self.history.append(self.locked(i, load(f), self.history))
-        if (self.dir / "closed.json").exists():
-            self.locked(self.n, load(self.dir / "closed.json"), self.history)
+        records = self.history[1:] if begin else self.history[:]
+        closed = (self.dir / "closed.json").exists()
+        if closed:
+            records.append(self.locked(self.n, load(self.dir / "closed.json"), self.history))
         self.app, self.notices, self.reserve, kind = None, [], None, self.project.get("type")
+        if report_only or not closed:
+            if (report_only or (self.root / "funding.json").exists()) and any(
+                    record["number"] != i for i, record in enumerate(records, begin + 1)):
+                raise DrawError("Closed record does not match its draw folder")
+            self.funding = funding.read_register(self.root, kind, records)
+            if kind == "construction":
+                for prior in records:
+                    if prior["number"] < self.n:
+                        funding.reconcile(self.funding, prior, load(self.at(prior["number"] + 1) / "draw.json"))
+        if report_only:
+            return
         state = check_state(self.project)
         if kind == "reserve":
-            self.reserve = self.main = build_reserve(self.project, self.data, self.history)
+            self.reserve = self.main = build_reserve(self.project, self.data, self.history, {} if closed else self.funding)
         elif kind == "contractor":
             self.app = self.main = self.pay_app(self.n)
         else:
@@ -597,7 +611,9 @@ class Job:
 
     def fingerprint(self) -> dict:
         lender = {str(x[k]): sha(self.root / x[k]) for x in self.project.get("lender_forms") or [] for k in ("form", "map") if x.get(k) and (self.root / x[k]).is_file()}
-        return {"project": data_sha(self.root / "project.json"), "inputs": self.inputs(self.n), "lender_forms": lender, "total": self.total}
+        register = self.root / "funding.json"
+        return {"project": data_sha(self.root / "project.json"), "inputs": self.inputs(self.n), "lender_forms": lender, "total": self.total,
+                **({"funding": sha(register)} if register.exists() else {})}
 
     @staticmethod
     def outputs(folder):
@@ -747,7 +763,7 @@ class Job:
         f.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
         more = "" if self.reserve or self.main is self.app else f" When the lender pays, ask how much it paid. If it was less than {money(record['loan'])}, write last_draw_paid in the next draw."
         then = "" if record["basis"] == "paid" and self.main is not self.app else f' After the money arrives, run: draw.py paid PROJECT {self.n} "VENDOR"'
-        return self.words(f"Draw {self.n} is closed at {money(record['total'] + record.get('carried', 0))}.") + more + then
+        return self.words(f"Draw {self.n} is closed at {money(record['total'] + record.get('carried', 0))}.") + more + then + " Record submission and cleared funding separately in PROJECT/funding.json. See references/funding.md."
 
 
 def main(argv):

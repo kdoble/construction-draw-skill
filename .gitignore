@@ -12,3 +12,6 @@ examples/**/out_new_*/
 examples/**/out_archive_*/
 
 **/draws/*/delivery_*/
+
+**/funding.json
+**/Funding-*.xlsx
