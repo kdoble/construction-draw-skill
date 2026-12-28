@@ -366,6 +366,8 @@ def build_draw(project: dict, data: dict, history: list[dict], pay_app=None) -> 
 
     loan = project["loan"]
     equity = not_negative(loan.get("equity", 0), "loan.equity")
+    if equity > sum(h["equity"] for h in history) and "equity_first" not in loan:
+        raise DrawError("Confirm loan.equity_first while owner equity remains. Pro rata funding is unsupported.")
     short = data.get("last_draw_paid") or {}
     gap_cents, parts, again = 0, [], flag(short, "ask_again", "last_draw_paid")
     if short:

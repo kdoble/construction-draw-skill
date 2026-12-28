@@ -154,6 +154,8 @@ After the user says the draw was submitted. Only a package that was built from t
 python3 S/draw.py close PROJECT N
 ```
 
+After submission, offer to track funding. Read `references/funding.md`. Maintain the private project register from submission confirmations, approvals and cleared payment records. Preserve earlier entries and obtain the reason for every unpaid balance. Run `python3 S/funding.py PROJECT PROJECT/Funding-01.xlsx` with a fresh filename. Show cash, direct payments, open amounts, days and missing records. Reconcile prior proceeds before the next request. Never infer vendor payment or start a waiver from lender funding alone.
+
 This locks the record and every file behind it. The next draw must tie to it. Never edit `closed.json`, or a file in a closed draw. Correct mistakes in the next draw:
 
 - A closed cost was too high: add a cost with a negative `amount`, the same `code`, and `credit_for` with the old invoice number.

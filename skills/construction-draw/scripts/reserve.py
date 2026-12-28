@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from engine import DrawError, cents, day, flag, money, period_end, today
+from funding import cutoff
 from owner import close_number, COST_KEYS, check_payment_dates, check_waivers, invoice_key, key, not_negative, seal, verify_frozen, other_vendor, renamed, vendor_gone, payment_sums
 
 PROGRAMS = ("fannie", "freddie", "hud", "other")
@@ -56,7 +57,7 @@ def line_total(x: dict, where: str) -> int:
     return int(goods) + cents(x.get("labor", 0), f"{where} labor") + cents(x.get("tax", 0), f"{where} tax") + cents(x.get("freight", 0), f"{where} freight")
 
 
-def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw:
+def build_reserve(project: dict, data: dict, history: list[dict], funding=None) -> ReserveDraw:
     findings = []
 
     def add(level, rule, text):
@@ -84,9 +85,14 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
     for h in history:
         verify_frozen(h)
         last = h
-        for c in h["costs"]:
+        row = (funding or {}).get(h["number"], {})
+        if row.get("submitted"):
+            cutoff(row, min(day(data["date"], "date"), day(data.get("lender_balance_date") or data["date"], "lender_balance_date")))
+        if row.get("gap") and not row["cuts"]:
+            raise DrawError(f"Allocate the outstanding amount for reserve draw {h['number']} by line in funding.json withheld")
+        for index, c in enumerate(h["costs"], 1):
             if c["code"] in items:
-                items[c["code"]]["previous"] += c["cents"]
+                items[c["code"]]["previous"] += c["cents"] - row.get("cuts", {}).get(str(index), 0)
             if c.get("advance"):
                 advances.append((h["number"], c))
             else:
@@ -196,6 +202,9 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
         close_number(add, where, x, vk, numbers)
         seen_any.setdefault((ik[1], str(x.get("invoice_date")), x["cents"]), []).append((vk, "this request"))
         d = day(x.get("invoice_date"), f"{where} invoice_date")
+        if closed_on and x.get("completed") and day(x["completed"], "completed") < closed_on:
+            why_old = x.get("approval")
+            add("REVIEW" if why_old else "STOP", "before-the-loan", f"{where} was completed before loan closing on {closed_on}. " + (f"Approval given: {why_old}" if why_old else "Confirm eligibility and document lender approval."))
         if closed_on and d < closed_on:
             why_old = x.get("approval")
             add("REVIEW" if why_old else "STOP", "before-the-loan", f"{where} is dated {d}. The loan closed {closed_on}. A reserve pays for work after that day. " + (f"Approval given: {why_old}" if why_old else "Leave it out. If the lender approved it, write that in approval."))
@@ -245,7 +254,7 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
                 for v, amt in per_vendor.items() if v in vendors and vendors[v].get("lien_rights") is not False]
 
     draw = ReserveDraw(number, str(when), kind, program, items, lines, not_negative(acct["opening_balance"], "reserve.opening_balance"),
-                       not_negative(data.get("deposits", 0), "deposits"), not_negative(data.get("interest", 0), "interest"), sum(h["total"] for h in history), threshold, findings, required, str(data.get("lender_balance_date") or ""))
+                       not_negative(data.get("deposits", 0), "deposits"), not_negative(data.get("interest", 0), "interest"), sum((funding or {}).get(h["number"], {}).get("received", h["total"]) for h in history), threshold, findings, required, str(data.get("lender_balance_date") or ""))
     check_waivers(add, required, data.get("waivers", []))
     if program != "fannie" and "lien_waivers" not in acct:
         for f in findings:

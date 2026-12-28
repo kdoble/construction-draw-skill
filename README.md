@@ -4,6 +4,8 @@ Build a construction loan draw, contractor pay application or replacement reserv
 
 [**Open the 16-page sample draw**](docs/samples/maple-draw.pdf) · [Excel workbook](docs/samples/maple-draw.xlsx) · [Quick start](#your-first-five-minutes)
 
+**Follow the money after submission.** Ask your AI to record the approval and each cleared payment. The [private funding report](skills/construction-draw/references/funding.md) shows how much landed in your account, who was paid directly, how long it took and what remains unresolved. It also checks the next draw against recorded proceeds.
+
 ![Maple Example Apartments draw 2. The owner contributes $12,000 and requests $173,000 from the bank to cover $185,000 of costs.](docs/images/draw-guide.png)
 
 > [!WARNING]
