@@ -21,7 +21,7 @@ def cents(value, where="amount") -> int:
     """Parse dollars to integer cents. Refuses blanks, NaN and sub-cent values."""
     if isinstance(value, bool) or value is None:
         raise DrawError(f"{where}: missing or not a number")
-    text = str(value).strip().replace("$", "")
+    text = re.sub(r"^([(\-\s]*)\$", r"\1", str(value).strip())  # only in front: 1$2 is not 12
     if "," in text and not re.fullmatch(r"[(\-\s]*\d{1,3}(?:,\d{3})+(?:\.\d*)?[\s)]*", text):
         raise DrawError(f"{where}: {value!r} has a comma in the wrong place. Write it like 18,000.00")
     text = text.replace(",", "")
@@ -164,11 +164,20 @@ class PayApp:
         return not any(f["level"] == "STOP" for f in self.findings)
 
 
+def once(pairs, where) -> dict:
+    """JSON lets a field be written twice, and quietly keeps the last one."""
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        names = [k for k, _ in pairs]
+        raise DrawError(f"{where}: {next(k for k in names if names.count(k) > 1)!r} is written twice in the same place. Keep the right one")
+    return out
+
+
 def load(path) -> dict:
     where = "/".join(Path(path).parts[-3:])
     try:
         with open(path, encoding="utf-8-sig") as fh:
-            return json.load(fh, parse_float=Decimal)
+            return json.load(fh, parse_float=Decimal, object_pairs_hook=lambda pairs: once(pairs, where))
     except FileNotFoundError:
         raise DrawError(f"{where} is not there. Looked for {path}. Check the folder name, or write the file first. See references/data-format.md") from None
     except UnicodeDecodeError:
@@ -200,7 +209,7 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
         line.rate_work, line.rate_stored, line.change_order = lw, ls, flag(raw, "change_order", f"line {lid}")
         line.retainage = pct_of(line.previous + line.this_period, lw) + pct_of(line.stored, ls)
         lines.append(line)
-    cos, approved, unsigned = 0, {}, []
+    cos, approved, unsigned, ahead = 0, {}, [], []
     for co in data.get("change_orders", []):
         status = co.get("status")
         if status not in ("approved", "pending", "rejected"):
@@ -212,6 +221,8 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
             cos, approved[number] = cos + amount, amount
             if not co.get("approved_by") or not co.get("date"):
                 unsigned.append((number, amount))
+            elif day(co["date"], f"change order {number} date") > today():
+                ahead.append((number, co["date"]))
     app = PayApp(int(data["number"]), str(day(data["period_to"], "pay app period_to")),
                  cents(data["original_contract"], "original_contract"), cos, lines,
                  cents(data.get("previous_certificates"), "previous_certificates"),
@@ -219,6 +230,7 @@ def build_pay_app(data: dict, prior: PayApp | None = None, first: int = 1) -> Pa
     app.other_changes = list(data.get("change_orders", []))
     app.findings = check(app, prior, first)
     app.findings += [{"level": "STOP", "rule": "change-order-no-approver", "text": f"Change order {n} for {money(a)} is marked approved, but approved_by or date is empty."} for n, a in unsigned]
+    app.findings += [{"level": "STOP", "rule": "date-in-future", "text": f"Change order {n} is marked approved on {d}. That day has not come yet."} for n, d in ahead]
     return app
 
 
@@ -241,11 +253,13 @@ def check(app: PayApp, prior: PayApp | None, first: int = 1) -> list[dict]:
     if done > app.contract_to_date:
         add("STOP", "contract-overbilled", f"The work billed to date is {money(done)}. The contract to date is {money(app.contract_to_date)}. Take the credit for deleted work.")
     for x in app.lines:
-        if x.scheduled < 0 and x.completed > x.scheduled:
+        if x.scheduled < 0 and x.scheduled < x.completed <= 0:
             add("REVIEW", "credit-not-taken", f"Line {x.id} takes {money(-x.scheduled)} out of the contract, but only {money(-x.completed)} of that credit is on this application. Make sure that the deleted work is not billed on another line.")
         over = x.completed > x.scheduled if x.scheduled >= 0 else x.completed < x.scheduled
         if over:
             add("STOP", "line-overbilled", f"Line {x.id} is billed {money(x.completed)} against {money(x.scheduled)}.")
+        if x.scheduled < 0 < x.completed:
+            add("STOP", "line-overbilled", f"Line {x.id} takes {money(-x.scheduled)} out of the contract, but {money(x.completed)} is billed on it as work. A deduction is entered with a minus sign.")
         if x.stored < 0:
             add("STOP", "negative-stored", f"Line {x.id} has negative stored material.")
         if x.this_period < 0 and x.scheduled >= 0:
@@ -253,11 +267,22 @@ def check(app: PayApp, prior: PayApp | None, first: int = 1) -> list[dict]:
     period_end(add, day(app.period_to, "pay app period_to"))
     if app.payment_due < 0:
         add("STOP", "negative-payment", f"Payment due is {money(app.payment_due)}.")
+    if app.retainage < 0:
+        add("STOP", "negative-retainage", f"Retainage adds to {money(app.retainage)}, so the payment would be more than the work. A deduction and the work it came from must have the same retainage rate.")
+    if app.previous_certificates < 0:
+        add("STOP", "previous-certificates", f"Previous certificates are {money(app.previous_certificates)}. They are the payments before this one, so they cannot be less than zero.")
     if prior is None:
         if app.number != first:
             add("STOP", "prior-app-missing", f"Application {app.number} was built without application {app.number - 1}.")
         elif first == 1 and (app.previous_certificates or any(x.previous for x in app.lines)):
             add("STOP", "first-app-has-history", "Application 1 cannot show earlier work or payments.")
+        elif first > 1 and app.number == first:
+            work = sum(x.previous for x in app.lines)
+            kept = sum(pct_of(x.previous, x.rate_work) for x in app.lines)
+            if work and not app.previous_certificates:
+                add("STOP", "previous-certificates", f"The lines show {money(work)} of earlier work, but previous certificates are 0.00, so all of it would be billed again. Copy the figure from the last application.")
+            elif app.previous_certificates != work - kept:
+                add("REVIEW", "previous-certificates", f"Previous certificates are {money(app.previous_certificates)}. The earlier work less retainage at today's rate is {money(work - kept)}. Stored material or another rate can explain it. Compare the last application.")
         return out
     if app.number != prior.number + 1:
         add("STOP", "number-sequence", f"Application {app.number} follows application {prior.number}.")

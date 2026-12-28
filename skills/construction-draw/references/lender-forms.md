@@ -33,7 +33,7 @@ The tool stops, and writes no form, when:
 
 - the bank's file changed since the map was made. Inspect the new one, correct the map, then change `form_sha256`
 - a value does not fit in its box
-- a place has a formula, a label or a line to sign, or is below the total row. To write over a sample value, list the cell under `replace` in the map
+- a place has a formula, a label or a line to sign, or is below the total row. To write over a sample value, list the cell under `replace` in the map. If a place near the total is not a cost, such as a loan amount, list it under `not_in_total`
 - the file has a password, is damaged, or is an old `.xls`. Save it again as `.xlsx`
 
 An amount typed in the map shows as REVIEW, because it stays the same in the next draw. A filled Excel form is a separate file to send. A filled PDF form joins the package.

@@ -4,6 +4,10 @@ from pathlib import Path
 from helpers import FIX, forms, home
 from engine import DrawError
 
+def sheet(word):
+    """The agency posts the form again: the same boxes, but another file."""
+    return (FIX / "hud_9250_blank.pdf").read_bytes() + f"\n% {word}".encode()
+
 def law(form_id):
     f = forms.registry()[form_id]
     return "\n".join((forms.HERE / "waivers/forms" / f"{n}.txt").read_text() for n in f["files"])
@@ -66,11 +70,11 @@ class Versions(unittest.TestCase):
             self.assertEqual(self.run_one(i, raw.encode()), "CHANGED"); self.refuse("cannot clear it", i, "A", "https://www.hud.gov/x", "read it", self.save("old.txt", law("WAIVER-TX")))
             self.assertEqual(forms.gate(i)[0], "STOP")
     def test_pdf_confirmation_needs_the_new_pdf(self):
-        i, url, v2 = "HUD-9250", "https://www.hud.gov/9250.pdf", b"%PDF-1 v2"
+        i, url, v2 = "HUD-9250", "https://www.hud.gov/9250.pdf", sheet("v2")
         self.run_one(i, v2); self.refuse("needs --file", i, "A", url, "same fields"); self.refuse("not a PDF", i, "A", url, "x", self.save("a.txt", "hello"))
         self.refuse("not the new form", i, "A", url, "x", self.save("old.pdf", (FIX / "hud_9250_blank.pdf").read_bytes())); self.assertEqual(forms.gate(i)[0], "STOP")
-        forms.confirm(i, "A", url, "same fields", self.save("new.pdf", v2)); self.assertIsNone(forms.gate(i))
-        self.run_one(i, b"%PDF-1 v3"); self.assertEqual(forms.gate(i)[0], "STOP")
+        forms.confirm(i, "A", url, "same fields", self.save("new.pdf", v2)); self.assertEqual(forms.gate(i)[0], "REVIEW")
+        self.run_one(i, sheet("v3")); self.assertEqual(forms.gate(i)[0], "STOP")
     def test_a_form_gone_from_its_address_blocks_and_an_old_copy_cannot_clear_it(self):
         from urllib.error import HTTPError
         for i, url, raw in (("HUD-9250", "https://www.hud.gov/9250.pdf", (FIX / "hud_9250_blank.pdf").read_bytes()), ("WAIVER-TX", "https://law.justia.com/tx", ("x " * 200 + law("WAIVER-TX")).encode())):
@@ -85,7 +89,7 @@ class Versions(unittest.TestCase):
     def test_a_confirmed_form_that_is_later_gone_is_blocked(self):
         from urllib.error import HTTPError
         i, url = "HUD-9250", "https://www.hud.gov/9250.pdf"; new = (FIX / "hud_9250_blank.pdf").read_bytes() + b"\n% new"
-        self.assertEqual(self.run_one(i, new), "CHANGED"); st = forms.read_status(); st[i]["confirmed"] = {"date": str(forms.date.today()), "by": "A", "source_sha": st[i]["source_sha"]}; forms.write_status(st); self.assertIsNone(forms.gate(i))
+        self.assertEqual(self.run_one(i, new), "CHANGED"); st = forms.read_status(); st[i]["confirmed"] = {"date": str(forms.date.today()), "by": "A", "source_sha": st[i]["source_sha"]}; forms.write_status(st); self.assertEqual(forms.gate(i)[0], "REVIEW")
         self.run_one(i, HTTPError(url, 404, "gone", None, None)); self.assertEqual(forms.gate(i)[0], "STOP")
     def test_one_page_down_does_not_hide_a_change_on_another(self):
         from urllib.error import HTTPError
@@ -105,11 +109,11 @@ class Versions(unittest.TestCase):
         i = "HUD-9250"; self.never_checked(i); self.run_one(i, OSError("down")); forms.confirm(i, "A", "https://www.hud.gov/9250.pdf", "x", self.save("9250.pdf", (FIX / "hud_9250_blank.pdf").read_bytes()))
         later = date.today() + timedelta(days=31); self.assertIsNone(forms.gate(i, date.today() + timedelta(days=30))); forms.check([i], get=lambda u: (_ for _ in ()).throw(OSError("down")), today=later); self.assertEqual(forms.gate(i, later)[0], "STOP")
     def test_an_outage_does_not_undo_a_change(self):
-        for i, raw, old, url in (("HUD-9250", b"%PDF-1 v2", (FIX / "hud_9250_blank.pdf").read_bytes(), "https://www.hud.gov/9250.pdf"), ("WAIVER-TX", law("WAIVER-TX").replace("check", "cheque").encode(), ("x " * 200 + law("WAIVER-TX")).encode(), "https://law.justia.com/tx")):
+        for i, raw, old, url in (("HUD-9250", sheet("v2"), (FIX / "hud_9250_blank.pdf").read_bytes(), "https://www.hud.gov/9250.pdf"), ("WAIVER-TX", law("WAIVER-TX").replace("check", "cheque").encode(), ("x " * 200 + law("WAIVER-TX")).encode(), "https://law.justia.com/tx")):
             self.run_one(i, raw)
             for _ in range(2): self.assertEqual(self.run_one(i, OSError("down")), "CHANGED")
             self.refuse("not the new form|cannot clear it", i, "A", url, "x", self.save("old_" + i, old)); self.assertEqual(forms.gate(i)[0], "STOP")
-        forms.confirm("HUD-9250", "A", "https://www.hud.gov/9250.pdf", "read it", self.save("new.pdf", b"%PDF-1 v2")); self.run_one("HUD-9250", OSError("down")); self.assertIsNone(forms.gate("HUD-9250"))
+        forms.confirm("HUD-9250", "A", "https://www.hud.gov/9250.pdf", "read it", self.save("new.pdf", sheet("v2"))); self.run_one("HUD-9250", OSError("down")); self.assertEqual(forms.gate("HUD-9250")[0], "REVIEW")
         self.assertEqual(self.run_one("WAIVER-TX", law("WAIVER-TX").encode()), "CURRENT"); self.assertIsNone(forms.gate("WAIVER-TX"))
     def test_a_withdrawn_form_loses_its_confirmation(self):
         i = "HUD-9250"; self.never_checked(i); self.run_one(i, OSError("down")); forms.confirm(i, "A", "https://www.hud.gov/9250.pdf", "read it", self.save("9250.pdf", (FIX / "hud_9250_blank.pdf").read_bytes())); self.assertIsNone(forms.gate(i))
@@ -117,7 +121,7 @@ class Versions(unittest.TestCase):
     def test_pdf_saved_by_hand_while_the_site_is_down(self):
         import official
         i, url, down = "HUD-9250", "https://www.hud.gov/9250.pdf", OSError("down"); self.never_checked(i); (Path(self.t.name) / "forms/HUD-9250.pdf").unlink()
-        self.run_one(i, down); self.refuse("not the edition", i, "A", url, "x", self.save("other.pdf", b"%PDF-1 other"))
+        self.run_one(i, down); self.refuse("not the edition", i, "A", url, "x", self.save("other.pdf", sheet("other")))
         forms.confirm(i, "A", url, "read it", self.save("9250.pdf", (FIX / "hud_9250_blank.pdf").read_bytes())); self.run_one(i, down); self.assertIsNone(forms.gate(i))
         official.write(i, {"PROJECT NAME": "x"}, Path(self.t.name) / "o.pdf")
     def test_the_message_names_the_address_that_failed(self):

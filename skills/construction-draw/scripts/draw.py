@@ -28,7 +28,7 @@ import official
 import template
 from decimal import Decimal
 
-from engine import DrawError, build_pay_app, cents, day, load, money, rate
+from engine import DrawError, build_pay_app, cents, day, load, money, rate, today
 from evidence import Evidence, data_sha, mark_unsigned, sha
 from owner import build_draw, freeze, key, seal, verify_frozen, check_waivers, renamed
 from reserve import build_reserve, freeze_reserve
@@ -80,6 +80,9 @@ class Job:
         if self.project.get("type") not in DRAWS:
             raise DrawError("project.json type must be construction, contractor or reserve")
         validate(self.project, PROJECTS[self.project["type"]], "project.json")
+        for x in [*(self.project.get("budget") or []), *(self.project.get("items") or [])]:
+            if re.search(r"[*?~]|^\s*[<>=]", str(x.get("code") or "")):
+                raise DrawError(f"code {x['code']!r}: do not use * ? ~ or a first < > = in a code. Excel reads them as a pattern, and its totals would be wrong")
         self.dir = self.at(self.n)
         self.data = load(self.dir / "draw.json")
         validate(self.data, DRAWS[self.project["type"]], "draw.json")
@@ -152,6 +155,9 @@ class Job:
             raise DrawError("starting_point needs draw (the number of the last draw that was sent), period_to and source (the paper that the figures come from)")
         if self.n <= n:
             raise DrawError(f"starting_point says that draws 1 to {n} were sent before. The first draw here is {n + 1}")
+        shut = [i for i in range(1, n + 1) if (self.at(i) / "closed.json").exists()]
+        if shut:
+            raise DrawError(f"starting_point says that draws 1 to {n} are not in this project, but draw {', '.join(map(str, shut))} is closed here. The closed record is the better proof. Remove starting_point, or set draw to the last one before draw {shut[0]}")
         end, rows = str(day(x.get("period_to"), "starting_point.period_to")), [{"vendor": "Earlier draws", "code": str(r["code"]), "cents": cents(r["amount"], "starting_point.drawn"), "opening": True} for r in x.get("drawn") or []]
         self.history.append(seal({"number": n, "period_from": end, "period_to": end, "basis": "paid", "total": sum(r["cents"] for r in rows), "equity": cents(x.get("equity") or 0, "starting_point.equity"), "loan": cents(x.get("loan") or 0, "starting_point.loan"), "costs": rows,
                                   "invoices": [{"vendor": r["vendor"], "invoice": r["invoice"], "cents": cents(r.get("amount") or 0, "starting_point.invoices")} for r in x.get("invoices") or []]}))
@@ -187,11 +193,11 @@ class Job:
         c = lambda v: cents(v or 0, "loan terms")
         p, keep = self.project, self.project.get("retainage_required") or {}
         base = {"required_documents": sorted(key(d["name"]) + "".join(f" {n}" for n in sorted(d.get("draws") or [])) for d in p.get("required_documents") or []), "photos_required": bool(p.get("photos_required")), "state": p["property"]["state"],
-                "contractor": key((p.get("contractor") or {}).get("name")), "lien rights": {key(v["name"]): v.get("lien_rights") is not False for v in p.get("vendors") or []}}
+                "contractor": key((p.get("contractor") or {}).get("name")), "lien rights": {key(v["name"]): v.get("lien_rights") is not False for v in p.get("vendors") or []}, "loan_date": p.get("loan_date")}
         if self.reserve:
             acct = p["reserve"]
             return {**base, "opening_balance": self.reserve.opening, "minimum_balance": c(acct.get("minimum_balance")), "lien_waivers": acct.get("lien_waivers") is not False,
-                    "minimum_request": c(acct.get("minimum_request")), "days_between_requests": int(acct.get("days_between_requests") or 0), "document_threshold": self.reserve.threshold, "program": self.reserve.program, **{f"item {k}": i["budget"] for k, i in self.reserve.items.items()}}
+                    "minimum_request": c(acct.get("minimum_request")), "days_between_requests": int(acct.get("days_between_requests") or 0), "document_threshold": self.reserve.threshold, "program": self.reserve.program, **{f"item {k}": i["budget"] for k, i in self.reserve.items.items()}, **{f"deadline {k}": i["deadline"] for k, i in self.reserve.items.items() if i.get("deadline")}}
         base.update({f"retainage_required {k}": str(rate(keep[k])) if keep.get(k) is not None else None for k in ("work", "stored")}, retainage_exception=bool(p.get("retainage_exception")))
         if self.main is self.app:
             return base
@@ -205,12 +211,13 @@ class Job:
         alias = renamed(self.project)
         then["contractor"] = alias.get(then.get("contractor"), then.get("contractor"))
         had, has = then.pop("lien rights", {}), now.pop("lien rights")
-        moved = sorted(k for k in then.keys() | now.keys() if then.get(k) != now.get(k))
+        added = lambda k: then.get(k) is None and (k == "loan_date" or k.startswith("deadline "))  # a date that was not known before is not a change
+        moved = sorted(k for k in then.keys() | now.keys() if then.get(k) != now.get(k) and not added(k))
         moved += [f"lien rights of {v}, which had them" for v, yes in had.items() if yes and has.get(alias.get(v, v)) is False]
         if moved:
             ok = self.project.get("terms_change") or {}
-            good = all(ok.get(k) for k in ("approved_by", "date", "reason")) and str(ok["date"]) >= self.history[-1]["period_from"]
-            self.add("REVIEW" if good else "STOP", "terms-changed", f"These changed since the last draw: {', '.join(moved)}. " + (f"Approved by {ok['approved_by']} on {ok['date']}: {ok['reason']}" if good else "If this is a mistake, put the old value back. " + ("" if self.main is self.app or self.reserve else "To move budget money, use budget_changes. ") + f"If the {'owner' if self.main is self.app else 'lender'} agreed to it, write approved_by, date and reason in terms_change, with a date after the last draw began."))
+            good = all(ok.get(k) for k in ("approved_by", "date", "reason")) and str(ok["date"]) >= self.history[-1]["period_from"] and day(ok["date"], "terms_change.date") <= today()
+            self.add("REVIEW" if good else "STOP", "terms-changed", f"These changed since the last draw: {', '.join(moved)}. " + (f"Approved by {ok['approved_by']} on {ok['date']}: {ok['reason']}" if good else "If this is a mistake, put the old value back. " + ("" if self.main is self.app or self.reserve else "To move budget money, use budget_changes. ") + f"If the {'owner' if self.main is self.app else 'lender'} agreed to it, write approved_by, date and reason in terms_change, with a date after the last draw began and not after today."))
 
     def versions(self):
         """Every form and rule page in use must have a recent check against its official source."""
@@ -273,7 +280,8 @@ class Job:
             if v not in on_app and now:
                 self.add("STOP", "final-not-complete", f"{names[v]} is marked final, but this draw holds back {money(now)} of its money as retainage" + (f", and earlier draws held {money(earlier)}" if earlier else "") + ". That money is still owed. A final waiver would give up the lien rights for it. Set final to false.")
             elif v not in on_app and earlier:
-                self.add("REVIEW", "final-payment-check", f"{names[v]} is marked final. Earlier draws held back {money(earlier)} of its money as retainage. Make sure that all of it is paid, or is asked for in this draw. If not, set final to false. A final waiver gives up all lien rights.")
+                why = next((x.get("final_reason") for x in self.project.get("vendors") or [] if key(x["name"]) == v), None)
+                self.add("REVIEW" if why else "STOP", "final-payment-check", f"{names[v]} is marked final. Earlier draws held back {money(earlier)} of its money as retainage. A final waiver gives up all lien rights. " + (f"Reason given: {why}" if why else "If all of that money is paid, or is asked for in this draw, say so in final_reason. If not, set final to false."))
             elif v not in on_app:
                 self.add("REVIEW", "final-payment-check", f"{names[v]} is marked final. A final waiver gives up all lien rights. The tool has no contract amount for this vendor. Compare the contract and make sure that nothing more is owed.")
             elif self.app.balance_to_finish:
@@ -417,6 +425,24 @@ class Job:
         (new / "waivers_to_sign").mkdir(parents=True)
         slug = f"draw_{self.n:02d}"
         lender = None if self.reserve or self.main is self.app else self.main
+        books = {}  # work out the lender's own workbooks first: a fault in one makes the whole package a draft
+        for name, content in self.lender_filled.items():
+            if name.lower().endswith(".pdf"):
+                continue
+            target = new / name
+            target.write_bytes(content)
+            try:
+                book = D.recalculated(target)
+                if book is not None:
+                    D.no_errors(book)
+            except DrawError as e:
+                book = None
+                self.add("STOP", "lender-form-not-filled", f"{name}: {e}. Open the form in Excel and find out why.")
+            except (OSError, ValueError, KeyError) as e:
+                book = None
+                self.add("REVIEW", "lender-form-not-checked", f"{name}: the totals could not be worked out here ({type(e).__name__}). Open it in Excel and look at them.")
+            books[name] = book
+        clean = self.ok
         try:
             checked = D.write_workbook(new / "book.xlsx", self.app, lender, self.reserve, self.notes, self.about())
             if checked.startswith("NOT CHECKED"):
@@ -425,6 +451,8 @@ class Job:
             checked = f"FAILED: {e}"
             self.add("STOP", "excel-does-not-match", f"{e} Do not send the Excel file.")
         draft, tag, parts = not self.ok, "DRAFT_" if not self.ok else "", []
+        if draft and clean:
+            D.mark_book(new / "book.xlsx")
         (new / "book.xlsx").rename(new / f"{tag}{slug}.xlsx")
         for i, content in self.filled.items():
             target = new / f"{i}_to_sign.pdf"
@@ -435,25 +463,18 @@ class Job:
             parts.append((forms.registry()[i]["name"], target))
         for name, content in self.lender_filled.items():
             target = new / f"{tag}{name}"
-            target.write_bytes(content)
+            if name in books:
+                (new / name).rename(target)
+            else:
+                target.write_bytes(content)
             if target.suffix.lower() == ".pdf":
                 if draft:
                     D.stamp(target)
                 parts.append((f"Lender form, {name}", target))
             else:
-                try:
-                    book = D.recalculated(target)
-                    if book is not None:
-                        D.no_errors(book)
-                except DrawError as e:
-                    book = None
-                    self.add("STOP", "lender-form-not-filled", f"{name}: {e}. Open the form in Excel and find out why.")
-                except (OSError, ValueError, KeyError) as e:
-                    book = None
-                    self.add("REVIEW", "lender-form-not-checked", f"{name}: the totals could not be worked out here ({type(e).__name__}). Open it in Excel and look at them.")
-                if book is not None and target.suffix.lower() == ".xlsx":
-                    D.store_values(target, book)
-                if draft and target.exists() and target.suffix.lower() != ".pdf":
+                if books[name] is not None and target.suffix.lower() == ".xlsx":
+                    D.store_values(target, books[name])
+                if draft and target.suffix.lower() != ".pdf":
                     D.mark_book(target)
         self.checklist = [[self.words(str(v)) for v in row] for row in self.checklist]
         extra = {"checklist": self.checklist, "findings": self.notes, "excluded": self.excluded}
@@ -474,7 +495,7 @@ class Job:
                 + block("Lender's own form, filled. Look at each figure on it", forms_made) + block("Waivers to sign", notes) + (f"\nLien waivers: {DISCLAIMER}\n" if notes or self.data.get("waivers") else "") + block("Left out of this draw", [f"- {x[0]}: {', '.join(str(v) for v in x[1:4] if v)}{'. ' if any(x[1:4]) else ''}{x[4]}" for x in self.excluded])
                 + block("Forms checked against the official source", self.form_notes()))
         (new / "READ_FIRST.txt").write_text(text, encoding="utf-8")
-        (new / ".build.json").write_text(json.dumps(self.fingerprint()), encoding="utf-8")
+        (new / ".build.json").write_text(json.dumps({**self.fingerprint(), "clean": self.ok}), encoding="utf-8")
         if out.exists():
             if old.exists():
                 shutil.rmtree(old)
@@ -529,6 +550,9 @@ class Job:
             form, table = (self.root / x["form"]).resolve(), (self.root / x["map"]).resolve()
             if not form.is_relative_to(self.root) or not table.is_relative_to(self.root):
                 raise DrawError("lender_forms: keep the form and its map inside the project folder")
+            if f"lender_{form.name}".lower() in {n.lower() for n in self.lender_filled}:
+                self.add("STOP", "lender-form-not-filled", f"{form.name}: two lender forms have this file name, and one would replace the other. Rename one.")
+                continue
             try:
                 mapping, typed = template.resolve(load(table), self.values())
                 with tempfile.TemporaryDirectory() as tmp:
@@ -542,12 +566,16 @@ class Job:
                 self.add("REVIEW", "lender-form-typed", f"{form.name}: these figures were typed in the map and do not come from this draw: {', '.join(typed)}. They stay the same in the next draw. Compare each one, or use a name from draw.py values.")
 
     def fingerprint(self) -> dict:
-        return {"project": data_sha(self.root / "project.json"), "inputs": self.inputs(self.n), "total": self.total}
+        lender = {str(x[k]): sha(self.root / x[k]) for x in self.project.get("lender_forms") or [] for k in ("form", "map") if x.get(k) and (self.root / x[k]).is_file()}
+        return {"project": data_sha(self.root / "project.json"), "inputs": self.inputs(self.n), "lender_forms": lender, "total": self.total}
 
     def was_built(self):
         """Only what was built and sent can be closed."""
         f = self.dir / "out" / ".build.json"
         then = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+        clean = then.pop("clean", None) if then else None
+        if then == json.loads(json.dumps(self.fingerprint())) and not clean:
+            raise DrawError("The last package that was built is a DRAFT. READ_FIRST.txt says why. Run build again, and send the clean package. Then close")
         if then != json.loads(json.dumps(self.fingerprint())):
             raise DrawError(("No package was built for this draw. " if not then else "The project files changed after the last build, so the package that you sent can hold other figures. ") + "Run build, look at the new package, and send that one. Then close")
 
@@ -559,6 +587,9 @@ class Job:
         if not f.exists():
             raise DrawError(f"Draw {self.n} is not closed yet. Close it after you send it")
         record, alias = load(f), renamed(self.project)
+        then, now = (record.get("terms") or {}).get("state"), self.project["property"]["state"]
+        if then and then != now:
+            raise DrawError(f"Draw {self.n} was closed for a property in {then}. property.state is now {now}. The state picks the waiver form. Correct it first")
         who = lambda n: alias.get(key(n), key(n))
         vk = who(name)
         people = {key(v["name"]): v for v in [*(self.project.get("vendors") or []), self.project.get("contractor") or {}] if v.get("name")}
@@ -583,7 +614,11 @@ class Job:
             raise DrawError(blocked[1])
         folder = self.dir / "after_payment"
         folder.mkdir(exist_ok=True)
-        out = folder / (re.sub(r"[^A-Za-z0-9]+", "_", people[vk]["name"]).strip("_") + "_unconditional" + ("_final" if last else "") + ".pdf")
+        plain = lambda n: re.sub(r"[^A-Za-z0-9]+", "_", n).strip("_")
+        twins = sorted(k for k, v in people.items() if plain(v["name"]).lower() == plain(people[vk]["name"]).lower())  # A&B and A-B give one file name
+        out = folder / (plain(people[vk]["name"]) + (f"_{twins.index(vk) + 1}" if len(twins) > 1 else "") + "_unconditional" + ("_final" if last else "") + ".pdf")
+        if got < mine and out.exists():  # a second part must not replace the waiver for the first
+            out = out.with_name(f"{out.stem}_{got // 100}_{got % 100:02d}.pdf")
         D.waiver_pdf(out, w)
         mark_unsigned(out)
         (folder / "READ_BEFORE_SIGNING.txt").write_text(DISCLAIMER + "\n", encoding="utf-8")
@@ -638,6 +673,8 @@ class Job:
                 notes.append(line + ": NOT WRITTEN. " + blocked[1])
                 continue
             name = re.sub(r"[^A-Za-z0-9]+", "_", r["vendor"]).strip("_") + f"_{r['for']}_{r['kind']}.pdf"
+            if (folder / name).exists():  # two names that differ only in signs, such as A&B and A-B
+                name = name[:-4] + f"_{len(notes) + 1}.pdf"
             D.waiver_pdf(folder / name, w)
             if draft:
                 D.stamp(folder / name)

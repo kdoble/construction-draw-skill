@@ -7,7 +7,7 @@ description: Builds a complete construction draw request or replacement reserve 
 
 You prepare the package. A person signs it and sends it. You never sign, notarize, certify, send or pay.
 
-`S` below is the full path of the `scripts` folder beside this file. The user's project stays in the user's own folder, never in here. On Windows, write `python` for `python3`.
+`S` below is the full path of the `scripts` folder beside this file. The user's project stays in the user's own folder, never in here. On Windows, write `py` for `python3`.
 
 ## 1. First use: set up. Every 30 days: check the forms
 
@@ -116,8 +116,8 @@ Read `references/lien-waivers.md` first. Files are in `out/waivers_to_sign`.
 Do not add it to a waiver. Several states set the exact words of the form.
 
 - Twelve states have forms set by law. The tool uses those words exactly. Do not reword them.
-- Current draw, not paid yet (`basis` invoiced): **conditional**. Current draw, already paid (`basis` paid or cleared, and reserve requests): **unconditional**, because the money has arrived. Earlier draw that was only invoiced: **unconditional**, only after the vendor confirms the money arrived. Then add the vendor to `previous_paid`.
-- Last payment to a vendor: set `final` to true, but only when the user confirms that nothing more is owed. A final waiver gives up all lien rights. For the last contractor application, follow "The last application" in `references/retainage.md`.
+- Current draw, not paid yet (`basis` invoiced): **conditional**. Current draw, already paid (`basis` paid or cleared, and reserve requests): **unconditional**, because the money has arrived. Ask the user if each payment cleared. If one did not, the vendor must not sign yet. Earlier draw that was only invoiced: **unconditional**, only after the vendor confirms the money arrived. Then add the vendor to `previous_paid`.
+- Last payment to a vendor: set `final` to true, but only when the user confirms that nothing more is owed. A final waiver gives up the lien rights, except what the form itself keeps, such as disputed extras in California. For the last contractor application, follow "The last application" in `references/retainage.md`.
 - Signature, date, witness and notary lines stay blank.
 - **After the lender's money for a closed draw reaches the vendor**, write the unconditional waiver for it, the last one of the job included: `python3 S/draw.py paid PROJECT N "VENDOR"`. Add the amount if only a part arrived. The form goes to `draws/N/after_payment`. The next draw asks for the same waiver, so use this command when the vendor must sign before then, or when there is no next draw.
 - When signed forms come back, put them in `files/`, list them under `waivers`, and build again. Read the amount and date on each signed page. Do not mark a waiver signed because someone says it was.

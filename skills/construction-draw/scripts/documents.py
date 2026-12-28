@@ -208,7 +208,9 @@ def recalculated(path: Path):
 
 def store_values(path: Path, wb):
     """Write the results beside the formulas, so that a phone or a mail preview shows the totals and not blanks."""
-    side = Path(path).with_name("values_" + Path(path).name)
+    fd, side = tempfile.mkstemp(suffix=".xlsx", dir=Path(path).parent)
+    os.close(fd)
+    side = Path(side)
     with zipfile.ZipFile(path) as old:
         rels = dict(re.findall(r'Target="/?(?:xl/)?(worksheets/[^"]+)"[^>]*?Id="([^"]+)"', old.read("xl/_rels/workbook.xml.rels").decode()))
         rels.update({t: i for i, t in re.findall(r'Id="([^"]+)"[^>]*?Target="/?(?:xl/)?(worksheets/[^"]+)"', old.read("xl/_rels/workbook.xml.rels").decode())})
@@ -515,6 +517,21 @@ def flatten(src: Path, out: Path) -> Path:
     return out
 
 
+RUNS = {"/JavaScript", "/Launch", "/SubmitForm", "/ImportData", "/GoToR", "/GoToE", "/RichMediaExecute"}
+
+
+def quiet(page):
+    """A paper from outside can carry a script. Take out what runs. What the page shows stays."""
+    page.pop("/AA", None)
+    for a in page.get("/Annots") or []:
+        a = a.get_object()
+        a.pop("/AA", None)
+        act = a.get("/A")
+        if act is not None and (act.get_object().get("/S") in RUNS or act.get_object().get("/Next") is not None):
+            a.pop("/A")
+    return page
+
+
 def merge(path: Path, parts: list[tuple[str, Path]]):
     """One PDF with a bookmark per document. Refuses anything it cannot include."""
     out = PdfWriter()
@@ -535,7 +552,7 @@ def merge(path: Path, parts: list[tuple[str, Path]]):
                 raise DrawError(f"{src.name}: this PDF cannot be opened ({type(exc).__name__}).") from None
             start = len(out.pages)
             for p in pages:
-                out.add_page(p)
+                out.add_page(quiet(p))
             out.add_outline_item(title, start)
     with open(path, "wb") as fh:
         out.write(fh)

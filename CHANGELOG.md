@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- README rewritten, with pages from the sample packages
+- A test compares the output, counts and image files named in the README with the real ones
+- SECURITY.md names both scripts that use the network
+- After an outside audit:
+  - A lender's workbook with an Excel error makes the whole package a DRAFT. Before, the package could look clean
+  - A draw whose last build was a DRAFT cannot be closed
+  - One check, one waiver or one bid cannot be counted twice
+  - An amount in a row that the lender's total does not add is refused. So is a map that would erase a cell or leave out the amounts
+  - A box that certifies something is never ticked
+  - A deduction billed as work, earlier certificates below zero, and an amount such as 1$2 are refused
+  - The loan date and the repair deadlines are loan terms. A starting point cannot hide a closed draw
+  - If this repo changes a form or its entry in the register, the form needs a new check. A new edition of HUD-9250 with other boxes is not filled
+  - Fannie Mae: a small invoice must be paid too. The size only decides which papers are needed
+  - A final waiver is stopped while earlier retainage is not explained in `final_reason`
+  - A copy of an invoice under another file name counts with the first. Two payments with one reference, such as ACH, are told apart by day and proof
+  - An ordinary summary block under the lender's total can be filled. `not_in_total` in the map settles a doubtful place
+  - Scripts in a PDF are taken out of the package
+  - The parts have fixed versions
+
 ## 1.0.0
 
 - Construction draws, contractor pay applications, replacement reserve and repair escrow requests

@@ -231,7 +231,8 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
         if not x.get("file"):
             add(level, "invoice-file-missing", f"{x['description']}: no invoice file.{tail}")
         if not (pay.get("ref") and pay.get("date")):
-            add(level, "payment-proof-missing", f"{x['description']}: no proof of payment.{tail}")
+            joint = not over and x.get("approval")  # Guide 408.04J: every invoice must be paid, also a small one, unless the servicer issues a joint check
+            add("REVIEW" if joint else "STOP", "payment-proof-missing", f"{x['description']}: no proof of payment." + ("" if over else f" Reason given: {joint}" if joint else " A small bill needs no papers, but it must be paid (Guide 408.04J). Enter ref and date under payment. If the servicer agreed to a joint check, write that in approval."))
         elif not pay.get("file"):
             add(level, "payment-file-missing", f"{x['description']}: there is a payment reference, but no copy of the check, wire or bank line.{tail}")
         if (program == "fannie" and invoices[ik] > threshold) or (program != "fannie" and acct.get("lien_waivers", True) and invoices[ik] > threshold):
@@ -250,12 +251,12 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
         add("STOP", "stated-total", f"The stated total is {money(cents(data['stated_total']))}. The lines add to {money(draw.total)}.")
     if last and (draw.deposits < last.get("deposits", 0) or draw.interest < last.get("interest", 0)):
         add("STOP", "deposits-went-down", "Deposits and interest are totals since the opening balance. They are less than on the last request.")
+    typed = draw.total > draw.opening - draw.previous  # this request needs deposits that somebody typed in
     if data.get("lender_balance") is None:
-        typed = draw.total > draw.opening - draw.previous
         add("STOP" if typed else "REVIEW", "lender-balance-missing", f"No lender balance was entered. {money(draw.deposits + draw.interest)} of deposits and interest is typed in and not proven."
             + (" This request needs that money." if typed else ""))
     elif not data.get("lender_balance_file"):
-        add("REVIEW", "lender-balance-no-file", "The lender's balance has no statement behind it. Add lender_balance_file.")
+        add("STOP" if typed else "REVIEW", "lender-balance-no-file", "The lender's balance has no statement behind it. Add lender_balance_file." + (" This request needs money from deposits, and a typed balance does not prove them." if typed else ""))
     if data.get("lender_balance") is not None and cents(data["lender_balance"], "lender_balance") != draw.available:
         add("STOP", "balance-does-not-tie", f"The lender shows {money(cents(data['lender_balance']))}. The account roll gives {money(draw.available)}.")
     for code, i in items.items():

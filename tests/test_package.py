@@ -177,7 +177,7 @@ class Packages(Case):
         go = ["Notary fees", "Initial draw amount", "Monument sign", "Approval number", "Title insurance", "Name of project", "Date", "By owner"]
         for n, x in enumerate(go + stop, 1): ws.cell(n * 2, 1, x)
         ws["A41"], ws["A42"], ws["A43"], ws["A44"] = "Borrower Signature", "Printed name", "Title", "Date"; wb.save(self.t / "f.xlsx")
-        for n in [*range(18, 34, 2), 41, 42, 43, 44, *range(50, 66, 2)]:
+        for n in [*range(18, 42, 2), 41, 42, 43, 44, *range(50, 66, 2)]:
             with self.subTest(ws.cell(n, 1).value), self.assertRaisesRegex(DrawError, "place to sign"): template.fill(self.t / "f.xlsx", {"cells": {f"R!B{n}": "x"}}, self.t / "o.xlsx")
         self.assertEqual(template.fill(self.t / "f.xlsx", {"cells": {f"R!B{n}": "x" for n in [*range(2, 18, 2), 70]}}, self.t / "o.xlsx"), 9)
     def test_a_contractor_checklist_names_its_waivers(self):

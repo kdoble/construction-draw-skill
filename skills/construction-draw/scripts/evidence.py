@@ -44,11 +44,14 @@ def unreadable(path: Path) -> str | None:
     return None
 
 
+READ_PAGES = 40
+
+
 def words_in(path: Path) -> str:
     """Text of a PDF, or nothing for a scan or a photo."""
     if path.suffix.lower() != ".pdf":
         return ""
-    return "\n".join(p.extract_text() or "" for p in PdfReader(str(path)).pages[:40])
+    return "\n".join(p.extract_text() or "" for p in PdfReader(str(path)).pages[:READ_PAGES])
 
 
 FIGURE = re.compile(r"(?<!\d)(?<!\d[.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?(?![\d]|[.,]\d)")
@@ -178,13 +181,16 @@ class Evidence:
                 put("document", d["name"], d["file"])
 
     def open_files(self, folder):
-        done = set()
+        done = {}
         self.unsigned = {sha(p) for o in ("out", "out_previous") for p in (folder / o / "waivers_to_sign").glob("*.pdf")}
         for role, title, name, _ in self.named:
             p = self.find(name)
-            if p in done:
+            if p in done:  # the same file under a second spelling, such as ./a.pdf
+                for seen in (self.hashes, self.texts, self.same):
+                    if done[p] in seen:
+                        seen[name] = seen[done[p]]
                 continue
-            done.add(p)
+            done[p] = name
             if not p.is_file():
                 self.add("STOP", "file-not-found", f"{title}: {name} is not in the files folder.")
                 continue
@@ -194,6 +200,8 @@ class Evidence:
                 self.add("STOP", "file-unreadable", f"{title}: {name}: {bad}.")
                 continue
             self.texts[name] = words_in(p)
+            if p.suffix.lower() == ".pdf" and len(PdfReader(str(p)).pages) > READ_PAGES:
+                self.add("REVIEW", "paper-too-long", f"{title}: {name} has more than {READ_PAGES} pages. The tool read only the first {READ_PAGES}. Read the rest, or save only the pages that belong to this draw.")
             words = " ".join(self.texts[name].split())
             self.same[name] = "text:" + hashlib.sha256(words.encode()).hexdigest() if len(words.split()) >= 8 else self.hashes[name]
             if role == "waiver" and p.suffix.lower() == ".pdf":
@@ -221,6 +229,17 @@ class Evidence:
                 self.add("STOP", "waiver-file-wrong", f"The same file is used as a signed waiver and as something else: {names}.")
             elif len(roles) > 1 or len(vendors) > 1 or (roles <= {"waiver", "photo", "bid"} and len(uses) > 1):
                 self.add("REVIEW", "file-used-twice", f"One file is used for: {names}. Make sure that it shows each one.")
+        waivers = set()
+        for n, x in enumerate(self.rows, 1):  # each advance needs three different papers. Two advances can share a paper
+            names = [str(b["file"]) for b in x.get("bids") or [] if isinstance(b, dict) and str(b.get("file")) in self.hashes] if x.get("advance") is True else []
+            if len(names) >= 3 and len({self.same.get(b, self.hashes[b]) for b in names}) < 3:
+                self.add("STOP", "hud-three-bids", f"line {n}: {', '.join(names)} are not three different papers. HUD asks for three bids (Handbook 4350.1, 4-15).")
+        for w in self.data.get("waivers", []):
+            if w.get("file") in self.hashes:
+                one = (self.same.get(w["file"], self.hashes[w["file"]]), key(w.get("vendor")), w.get("kind"), w.get("for"))
+                if one in waivers:
+                    self.add("STOP", "waiver-listed-twice", f"{w['file']}: the same signed waiver from {w['vendor']} is listed twice. One waiver counts once. List it once, with the amount that is on the paper.")
+                waivers.add(one)
         numbers = {}
         for x in self.rows:
             if x.get("file_sha") and x.get("invoice"):
@@ -277,8 +296,9 @@ class Evidence:
         sums = {}
         for x in self.rows:
             if x.get("file") and x.get("invoice"):
-                sums.setdefault((x["file"], str(x["invoice"])), []).append(x)
-        for (name, number), rows in sums.items():
+                sums.setdefault((self.same.get(x["file"], x["file"]), key(str(x["invoice"]))), []).append(x)  # by what the paper says, so a copy with another name adds up
+        for rows in sums.values():
+            name, number = rows[0]["file"], str(rows[0]["invoice"])
             total = sum(cents(x.get("amount"), "amount") + cents(x.get("retainage") or 0, "retainage") for x in rows)
             text = self.texts.get(name, "")
             if len(text.split()) < 8:
@@ -317,6 +337,20 @@ class Evidence:
             if not (name_ok and sum_ok):
                 why = pay.get("ref") and x.get("paper_reason")
                 self.add("STOP" if not name_ok and not sum_ok and not why else "REVIEW", "payment-file-differs", f"{pay['file']} is the proof that {x.get('vendor')} was paid {money(paid)}. The paper does not show {'the vendor or the amount' if not name_ok and not sum_ok else 'the vendor' if not name_ok else 'that amount'}. " + (f"Reason given: {why}" if why else "Get the right paper, or correct the entry."))
+        checks = {}
+        for x in self.rows:
+            pay = x.get("payment") or {}
+            if pay.get("ref") and pay.get("file"):
+                checks.setdefault((key(x.get("vendor")), key(pay["ref"]), self.same.get(pay["file"], pay["file"])), []).append(x)
+        for rows in checks.values():
+            name = rows[0]["payment"]["file"]
+            text = self.texts.get(name, "")
+            asked = sum(cents(x.get("amount"), "amount") for x in rows)
+            whole = max(cents(x["payment"].get("amount") or 0, "payment amount") for x in rows)
+            if len(rows) < 2 or len(text.split()) < 8 or asked in figures(text) or (whole >= asked and whole in figures(text)):
+                continue
+            top, why = largest(text), next((x["paper_reason"] for x in rows if x.get("paper_reason")), None)
+            self.add("REVIEW" if why else "STOP", "payment-short", f"Payment {rows[0]['payment']['ref']} to {rows[0].get('vendor')} is the proof for {len(rows)} costs, {money(asked)} in all. {name} does not show that amount" + (f". The largest amount on it is {money(top)}" if top is not None else "") + "." + (f" Reason given: {why}" if why else " One check cannot pay the same money twice."))
         told = self.data.get("lender_balance_file")
         if told and self.data.get("lender_balance") is not None and len(self.texts.get(told, "").split()) >= 5:
             shown = cents(self.data["lender_balance"], "lender_balance")

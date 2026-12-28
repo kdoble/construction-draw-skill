@@ -2,7 +2,7 @@
 
 Each case starts from a clean example, where the rule is silent, and plants one fault.
 """
-import ast, json, os, shutil, subprocess, sys, tempfile, unittest
+import ast, json, os, re, shutil, subprocess, sys, tempfile, unittest
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -151,6 +151,8 @@ def spoil(what, **k):
         if what == "form": (f.dir / "bank_form.xlsx").write_bytes((f.dir / "bank_form.xlsx").read_bytes() + b" ")
         d["cells"].update(k.get("cells", {})); m.write_text(json.dumps(d))
     return go
+def long_pdf(path, words):
+    c = canvas.Canvas(str(path)); [(c.drawString(60, 700, f"{words}, page {i}"), c.showPage()) for i in range(45)]; c.save()
 small = dict(vendor="Example Paint Co", code="100", no_pay_app_reason="small job", amount="1000.00")
 
 S, R = "STOP", "REVIEW"
@@ -449,6 +451,11 @@ CASES = [
     ("lender-form-not-filled", S, CL, 2, spoil("form")),
     ("lender-form-not-filled", S, CL, 2, spoil("map", cells={"Request!B8": "{no.such.name}"})),
     ("lender-form-not-filled", S, CL, 2, spoil("map", cells={"Request!B10": "Jane Sample"})),
+    # found by the outside audit. More of them are in test_audit.py
+    ("negative-retainage", S, CL, 2, lambda f: ([x.update(retainage_work=0, retainage_stored=0) for x in f.a["lines"]], f.a["lines"].append({"id": "CO3", "description": "deduct", "scheduled": "-10000.00", "previous": "0", "this_period": "-10000.00", "stored": "0", "change_order": True, "retainage_work": 5}), f.a["change_orders"].append({"number": 3, "description": "deduct", "amount": "-10000.00", "status": "approved", "approved_by": "O", "date": "2026-02-11"}))),
+    ("cleared-before-paid", S, FN, 2, lambda f: f.c[0]["payment"].update(date="2026-06-12", cleared="2026-06-02")),
+    ("waiver-listed-twice", S, CL, 2, lambda f: f.d["waivers"].append(dict(f.d["waivers"][0]))),
+    ("paper-too-long", R, CL, 2, lambda f: long_pdf(f.files / "D-102.pdf", "Example Design Studio invoice D-102 total 6,500.00 for design work")),
     ("lender-form-typed", R, CL, 2, spoil("map", cells={"Request!B8": "12000.00"})),
 ]
 
@@ -503,7 +510,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(found - {c[0] for c in CASES} - set(ELSEWHERE), set(), "these rules have no known-bad case")
         self.assertEqual({c[0] for c in CASES} - found, set(), "these cases name a rule that does not exist")
         for rule, where in ELSEWHERE.items():
-            self.assertIn(rule, (ROOT / f"tests/{where}.py").read_text())
+            tested = [x for x in (ROOT / f"tests/{where}.py").read_text().splitlines() if rule in x and not x.strip().startswith("#") and re.search(r"assert(?!NotIn)|for fake, level, rule", x)]
+            self.assertTrue(tested, f"no assertion in {where} names {rule}")
 
 
 class Refused(unittest.TestCase):
