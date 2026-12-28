@@ -109,7 +109,7 @@ If a build fails, the last good package stays in `out`. Check the date on it.
 
 Check the loan documents for a required waiver form. If unclear, ask the user. If the lender requires its own form, request it and flag any generated alternative as unsuitable for signature. Never represent a generated template as lender-approved. Read `references/lien-waivers.md` first. Files are in `out/waivers_to_sign`.
 
-**Each time you prepare waivers, tell the user this, in these words:**
+**Each time you prepare waivers, show this warning. For a contractor-only application without a loan, substitute "the owner" for "the lender" throughout.**
 
 > WARNING: Signing a lien waiver can give up your right to collect through a lien. Ask whether the lender requires its own form. If so, obtain that form instead of substituting this template. Check state law even when the lender supplies the form. Verify the amount, through date, unpaid retainage, exceptions and rights released. Check whether this is a progress or final waiver. Do not sign an unconditional waiver until the payment has cleared. No attorney has reviewed these templates. This tool does not give legal advice. If anything is unclear, consult your own attorney before signing or relying on a waiver.
 

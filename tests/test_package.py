@@ -191,6 +191,7 @@ class Packages(Case):
         finally: tool.Job = keep
     def test_contractor_only(self):
         p = self.copy("contractor-pay-app"); code, out = self.draw("build", p, 2); self.assertEqual(code, 0, out)
+        self.assertIn("the owner requires its own form", out)
         self.assertIn("application 2: 177,650.00", out); self.assertNotIn("lender", out.lower()); self.assertTrue((p / "draws/02/out/2_pay_application.pdf").exists())
 
     def test_only_what_was_built_can_be_closed(self):
