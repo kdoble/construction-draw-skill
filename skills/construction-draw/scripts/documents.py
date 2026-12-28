@@ -189,7 +189,7 @@ def write_workbook(path: Path, app=None, draw=None, reserve=None, findings=(), a
 
 
 def office_app():
-    return shutil.which("soffice") or shutil.which("libreoffice") or next((p for p in ("/Applications/LibreOffice.app/Contents/MacOS/soffice", r"C:\Program Files\LibreOffice\program\soffice.exe") if os.path.exists(p)), None)
+    return shutil.which("soffice") or shutil.which("libreoffice") or next((p for p in ("/Applications/LibreOffice.app/Contents/MacOS/soffice", r"C:\Program Files\LibreOffice\program\soffice.com", r"C:\Program Files\LibreOffice\program\soffice.exe") if os.path.exists(p)), None)
 
 
 def recalculated(path: Path):

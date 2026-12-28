@@ -5,9 +5,9 @@ import sys
 
 COMMON = {
     "Loan terms and submission checklist": r"loan|agreement|terms|instructions|checklist",
-    "Blank lender forms": r"form|request|template|schedule",
+    "Blank lender forms": r"hud-|fha-|form|request|template|schedule",
     "Prior request and actual funding, unless first": r"prior|previous|closed|funded",
-    "Itemized bills": r"invoice|bill|[a-z]{2,4}[-_]\d+",
+    "Itemized bills": r"^(?!(?:hud|fha|paid|payment|photo|proof|receipt|wire|check)[-_. ])(?:.*(?:invoice|bill)|[a-z]{2,4}[-_]\d+)",
     "Payment evidence and references when required": r"paid|wire|check|payment|register|receipt",
     "Completion evidence and location": r"photo|inspection|completion|\.jpe?g$|\.png$",
     "Waivers and releases if required": r"waiver|release",

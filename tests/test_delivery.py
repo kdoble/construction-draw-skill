@@ -41,6 +41,10 @@ class Trial(unittest.TestCase):
         report = inventory.inventory(self.root, "reserve")
         self.assertIn("LOCATE OR CONFIRM NOT REQUIRED | Reserve balance", report)
         self.assertIn("UNCLASSIFIED | unrecognized.pdf", report)
+        for file in ("paid_AP-310.pdf", "photo_AP-310.png", "AP-310.pdf"):
+            (self.root / file).touch()
+        row = next(s for s in inventory.inventory(self.root, "reserve").splitlines() if "Itemized bills" in s)
+        self.assertEqual(row, "VERIFY | Itemized bills | AP-310.pdf")
         (self.root / "statement.pdf").touch()
         self.assertIn("VERIFY | Reserve balance", inventory.inventory(self.root, "reserve"))
 

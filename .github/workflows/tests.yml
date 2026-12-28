@@ -31,7 +31,6 @@ jobs:
           if ! command -v soffice && [ ! -x /Applications/LibreOffice.app/Contents/MacOS/soffice ]; then
             brew install --cask libreoffice
           fi
-          echo "/Applications/LibreOffice.app/Contents/MacOS" >> "$GITHUB_PATH"
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -40,6 +39,15 @@ jobs:
             choco install libreoffice-fresh --yes --no-progress
             if ($LASTEXITCODE -ne 0) { throw "LibreOffice install failed" }
           }
-          Add-Content -Path $env:GITHUB_PATH -Value $office
-      - run: python -c "import shutil, subprocess; subprocess.run([shutil.which('soffice'), '--version'], check=True, timeout=60)"
+          if (!(Test-Path "$office/soffice.exe")) { throw "LibreOffice executable missing" }
+      - name: Verify selected Python and LibreOffice
+        env:
+          EXPECTED_PYTHON: ${{ matrix.python }}
+        run: >-
+          python -c "import os, sys, subprocess;
+          sys.path.insert(0, 'skills/construction-draw/scripts');
+          import documents;
+          print(sys.executable, sys.version);
+          assert '%d.%d' % sys.version_info[:2] == os.environ['EXPECTED_PYTHON'];
+          subprocess.run([documents.office_app(), '--version'], check=True, timeout=60)"
       - run: python tests/run_all.py
