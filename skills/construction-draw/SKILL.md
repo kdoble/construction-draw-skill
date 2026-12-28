@@ -1,6 +1,6 @@
 ---
 name: construction-draw
-description: Builds a complete construction draw request or replacement reserve request from invoices, a budget or rehab schedule, and the loan terms. Produces the pay application (AIA style math, own layout), budget summary, lien waivers on the state's required form, official HUD forms, an Excel workbook and one merged PDF, and marks the package DRAFT while a required item is missing or a number does not tie. Use for "draw request", "construction draw", "pay app", "G702", "G703", "schedule of values", "lien waiver", "lien release", "retainage", "replacement reserve", "reserve draw", "repair escrow", "HUD-9250", "rehab draw", or a lender's own draw form.
+description: Prepare construction loan draws, contractor pay applications, replacement reserve requests and internal rehab reimbursements. Check invoices, duplicate costs, retainage, prior draws and missing evidence. Build Excel schedules, formal requests and merged PDFs with supported lender forms and waiver drafts. For internal reimbursements, discover PDFs in authorized Drive, Dropbox and Gmail sources and flag scanned checks for human review using local OCR. Track funding after submission. Use for draw requests, pay apps, G702 or G703 style calculations, schedules of values, lien waivers, reserve draws, HUD-9250, repair escrow and rehab draws.
 ---
 
 # Construction draw

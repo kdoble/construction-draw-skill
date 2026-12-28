@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="21" role="img" aria-label="Tested on Windows · macOS · Linux">
+  <rect width="100%" height="21" rx="4" fill="#123437"/>
+  <path fill="#087760" d="M68 0h146q4 0 4 4v13q0 4 -4 4H68Z"/>
+  <g fill="white" font-family="Verdana,Arial,sans-serif" font-size="11" text-anchor="middle">
+    <text x="34" y="14">Tested on</text>
+    <text x="143" y="14">Windows · macOS · Linux</text>
+  </g>
+</svg>
