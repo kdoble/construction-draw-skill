@@ -67,6 +67,17 @@ class ScanTests(unittest.TestCase):
             job = Rehab(self.case,2,self.cfg)
         self.assertEqual(job.discovery.decisions["Payment 203"]["ocr"],[])
 
+    def test_receipt_needs_both_number_and_amount(self):
+        from discovery import Discovery
+        self.image(self.folder/"document.pdf","Example")
+        with patch("scan_ocr.engine",return_value="fake"), patch("scan_ocr.recognize",
+                return_value="Transaction ID: 55512387654 Total $500.00"):
+            data = Discovery(self.case,self.cfg,2)
+        for ident, amount, expected in [("Card-87654",50001,False),("Card-87655",50000,False), ("Card-55512",50000,False),
+                                        ("Card-87654",50000,True)]:
+            self.assertEqual(data.find("receipt","invoice","Acme",ident,amount,[],False),[])
+            self.assertEqual(bool(data.decisions["receipt"]["ocr"]),expected)
+
     def test_real_engine(self):
         if not engine():
             self.skipTest("Install Tesseract with English for the OCR integration test")

@@ -118,11 +118,16 @@ class Discovery:
                 payment_name = re.search(r"(?i)(?<![a-z])(?:check|chk|payment)[\s_#-]*\d", hints)
                 invoice_name = re.search(r"(?i)(?<![a-z])(?:inv|invoice|order|receipt)[\s_#-]*\d", hints)
                 other_role = payment_name if role == "invoice" else invoice_name
+                # Exported card references may include a prefix absent on the receipt.
+                card = re.fullmatch(r"card[-_ ](\d{5,})", str(ident), re.I)
+                receipt = bool(role == "invoice" and card and amount_seen and
+                               re.search(r"\b(?:transaction|receipt)\s*(?:id|number|no\.?)?"
+                                         r"[\s:#]*\d*"+card[1]+r"(?![\w.,])", ocr, re.I))
                 if (path in existing or (not other_role and
-                        (named or (labelled and (vendor_seen or amount_seen))))):
+                        (named or receipt or (labelled and (vendor_seen or amount_seen))))):
                     review.append(digest)
                     signals.append(dict(sha256=digest, pages=pages, warnings=warnings,
-                                        filename_id=named, identifier=id_seen, vendor=vendor_seen,
+                                        filename_id=named, identifier=id_seen, receipt_suffix=receipt, vendor=vendor_seen,
                                         amount=amount_seen, conflict=conflict or wrong_draw(ocr, self.draw)))
                 continue
             if text.strip() and matched(text, role, vendor, ident, amount):
@@ -186,7 +191,7 @@ class Discovery:
                  "Signals show observed text, never confirmation of payment or signature.", ""]
         for title, entry in self.decisions.items():
             for signal in entry["ocr"]:
-                seen = ", ".join(k for k in ("identifier", "vendor", "amount") if signal[k]) or "none"
+                seen = ", ".join(k for k in ("identifier", "receipt_suffix", "vendor", "amount") if signal[k]) or "none"
                 note = " | DRAW CONFLICT" if signal["conflict"] else ""
                 lines.append(f"{title} | {signal['sha256'][:12]} | {seen}{note}")
                 lines.extend(signal["warnings"])
