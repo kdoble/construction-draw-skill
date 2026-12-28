@@ -11,6 +11,7 @@ from evidence import has_number, sha, unreadable, words_in
 from sources import READERS, LIMIT
 from pypdf import PdfReader
 from evidence import READ_PAGES
+from scan_ocr import scan
 
 
 def wrong_draw(text, draw):
@@ -27,6 +28,7 @@ def inventory(root, config):
     folder = Path(tempfile.mkdtemp(prefix="discovery-", dir=root))
     catalog, documents, issues = [], {}, []
     size = 0
+    scans, budget = {}, [120]
     for i, spec in enumerate(specs, 1):
         if not isinstance(spec, dict) or len(spec) != 1:
             raise DrawError("Use one provider per entry")
@@ -62,31 +64,67 @@ def inventory(root, config):
                     try:
                         if unreadable(path) or len(PdfReader(str(path)).pages) > READ_PAGES:
                             raise ValueError("Unreadable PDF")
-                        documents[digest] = (path, words_in(path), [])
+                        native = words_in(path)
+                        ocr, pages, failures = scan(path, PdfReader(str(path)), budget)
+                        if pages:
+                            scans[digest] = (ocr, pages, failures)
+                        documents[digest] = (path, native, [])
                     except Exception:
                         issues.append(f"{source} incomplete. Check PDF {digest[:12]} manually.")
                         continue
                 documents[digest][2].append(name)
-                if not documents[digest][1].strip():
-                    row["status"] = "Scan needs visual verification"
+                if digest in scans:
+                    _, pages, failures = scans[digest]
+                    row.update(status="Scan needs visual verification", ocr_pages=pages, warnings=failures)
         except Exception as exc:
             issues.append(f"{source} incomplete ({type(exc).__name__}). Check scope, access, file and limits.")
-    return folder, catalog, documents, issues
+    return folder, catalog, documents, issues, scans, budget
 
 
 class Discovery:
     def __init__(self, root, config, draw):
-        self.folder, self.catalog, self.docs, self.errors = inventory(root, config)
+        self.folder, self.catalog, self.docs, self.errors, self.scans, self.budget = inventory(root, config)
         self.draw = draw
         self.decisions = {}
         self.selected = defaultdict(list)
 
     def find(self, title, role, vendor, ident, amount, existing, pinned):
         from rehab import matched
-        hits, review = {}, []
+        hits, review, signals = {}, [], []
+        for path in existing:
+            digest = sha(path)
+            if digest not in self.docs and path.suffix.lower() == ".pdf" and not unreadable(path):
+                reader = PdfReader(str(path))
+                if len(reader.pages) <= READ_PAGES:
+                    result = scan(path, reader, self.budget)
+                    if result[1]:
+                        self.scans[digest] = result
+                        self.docs[digest] = (path, words_in(path), [str(path.relative_to(self.folder.parent))])
         for digest, (path, text, names) in self.docs.items():
             hints = " ".join(names)
             conflict = wrong_draw(hints+" "+text, self.draw)
+            if digest in self.scans:
+                ocr, pages, warnings = self.scans[digest]
+                id_seen = has_number(ocr, ident)
+                vendor_seen = has_number(ocr, vendor)
+                amounts = re.findall(r"(?<![\d.,])[\d,]+\.\d{2}(?!\d)", ocr)
+                amount_seen = bool(amount and any(
+                    v.replace(",", "") == f"{amount//100}.{amount%100:02d}" for v in amounts))
+                named = has_number(hints, ident)
+                # Repeated address numbers and cross-referenced checks are not document IDs.
+                label = r"(?:check|chk|payment|ach|wire)" if role == "payment" else r"(?:invoice|inv|order|receipt)"
+                labelled = re.search(r"\b"+label+r"\b[\s#:.]*(?:(?:no|number|id)[\s#:.]*)?"
+                                     + re.escape(str(ident))+r"(?![\w-])", ocr, re.I)
+                payment_name = re.search(r"(?i)(?<![a-z])(?:check|chk|payment)[\s_#-]*\d", hints)
+                invoice_name = re.search(r"(?i)(?<![a-z])(?:inv|invoice|order|receipt)[\s_#-]*\d", hints)
+                other_role = payment_name if role == "invoice" else invoice_name
+                if (path in existing or (not other_role and
+                        (named or (labelled and (vendor_seen or amount_seen))))):
+                    review.append(digest)
+                    signals.append(dict(sha256=digest, pages=pages, warnings=warnings,
+                                        filename_id=named, identifier=id_seen, vendor=vendor_seen,
+                                        amount=amount_seen, conflict=conflict or wrong_draw(ocr, self.draw)))
+                continue
             if text.strip() and matched(text, role, vendor, ident, amount):
                 if conflict:
                     review.append(digest)
@@ -96,16 +134,20 @@ class Discovery:
                 review.append(digest)
         for path in existing:
             digest = sha(path)
+            if digest in self.scans:
+                continue
             hits[digest] = path
             if (unreadable(path) or path.suffix.lower() != ".pdf"
                     or len(PdfReader(str(path)).pages) > READ_PAGES
                     or wrong_draw(str(path.relative_to(self.folder.parent))+" "+words_in(path), self.draw)):
                 review.append(digest)
-        self.decisions[title] = {"candidates": sorted(hits), "review_only": review}
+        self.decisions[title] = {"candidates": sorted(hits), "review_only": review, "ocr": signals}
         self.decisions[title]["leads"] = [
             {"reference": row["reference"], "name": row["name"],
              "wrong_draw": wrong_draw(row["name"], self.draw)}
             for row in self.catalog if "sha256" not in row and has_number(row["name"], ident)]
+        if pinned and any(sha(path) in self.scans for path in existing):
+            return []
         if (pinned and not existing) or any(d in review for d in hits):
             return []
         if len(hits) == 1:
@@ -114,6 +156,10 @@ class Discovery:
 
     def reason(self, title):
         entry = self.decisions[title]
+        if any(s["conflict"] for s in entry["ocr"]):
+            return "Check draw number"
+        if entry["ocr"]:
+            return "Scan needs visual verification"
         for digest in entry["review_only"]:
             if digest in self.docs:
                 _, text, names = self.docs[digest]
@@ -136,5 +182,14 @@ class Discovery:
         job.issues.extend(self.errors)
         for title, status, _ in job.index:
             self.decisions[title]["status"] = status
+        lines = ["OCR review only. Check originals before approval.",
+                 "Signals show observed text, never confirmation of payment or signature.", ""]
+        for title, entry in self.decisions.items():
+            for signal in entry["ocr"]:
+                seen = ", ".join(k for k in ("identifier", "vendor", "amount") if signal[k]) or "none"
+                note = " | DRAW CONFLICT" if signal["conflict"] else ""
+                lines.append(f"{title} | {signal['sha256'][:12]} | {seen}{note}")
+                lines.extend(signal["warnings"])
+        (self.folder/"OCR review.txt").write_text("\n".join(lines), encoding="utf-8")
         report = dict(sources=self.catalog, errors=self.errors, decisions=self.decisions)
         (self.folder/"inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

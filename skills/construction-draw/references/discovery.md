@@ -21,6 +21,14 @@ For direct API access, an authorized runtime must already supply short-lived bea
 
 For connected assistants, list each selected folder recursively and paginate email search results. Request original attachments through authorized tools. Store the originals in an isolated input folder and use local mode. If only metadata is available, save a JSON array such as `[{"name":"Check 201.pdf","reference":"example-file-id"}]` and add `{"listing":"private-list.json"}` to the source array. Use stable identifiers, never temporary URLs. A listing is a lead only. Gmail searches add has:attachment and filename:pdf. Other mail providers can use .eml exports. Links, archives, pictures, cloud-native documents and email body text are not proof PDFs.
 
+## Read scanned invoices and checks
+
+Install Tesseract with English language data on the machine running discovery. Linux packages are tesseract-ocr and tesseract-ocr-eng. On macOS use `brew install tesseract`. On Windows use the Tesseract-OCR installation directory under Program Files or put tesseract on PATH. Check `tesseract --list-langs` for eng.
+
+Discovery renders PDF pages locally when text extraction is empty or a substantial image is present. This includes scans with typed headers. It checks up to 120 pages per run, 40 per document. Review small images, handwriting, low resolution scans, and PDFs with hidden text yourself. An image below the detection threshold can be missed. Standalone photos need to be saved as PDF first.
+
+The private OCR review.txt lists possible matches by file hash prefix. The fields indicate whether the expected identifier, vendor or amount appeared in the image. An amount may be a line item. An identifier may occur elsewhere on the page. Compare against inventory.json and the original, including payee, number, amount, draw and clearance. No raw OCR transcript is saved. Missing OCR software, timeouts and unreadable scans need manual review. Only the discovery command produces OCR suggestions. Neither workflow treats a recognized scan as permission to attach or approve it. A separately matched text original can still be included.
+
 ## Run and review
 
 ```sh

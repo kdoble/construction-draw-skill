@@ -402,6 +402,13 @@ class Rehab:
                     else:
                         hashes.add(digest)
                         text = words_in(f)
+                        if text.strip() and not self.discovery:
+                            from scan_ocr import scan
+                            from pypdf import PdfReader
+                            from evidence import READ_PAGES
+                            reader = PdfReader(str(f))
+                            if len(reader.pages) > READ_PAGES or scan(f, reader, [0], detect_only=True)[1]:
+                                text = ""
                         if not text.strip():
                             status = "Scan needs visual verification"
                         elif not matched(text, role, vendor, ident, amount):
@@ -417,4 +424,7 @@ class Rehab:
         from rehab_output import write
         target = Path(tempfile.mkdtemp(prefix=f"review-{self.n:02d}-", dir=self.root))
         write(self, target)
+        if self.discovery and self.discovery.scans:
+            from shutil import copyfile
+            copyfile(self.discovery.folder/"OCR review.txt", target/"OCR review.txt")
         return target
