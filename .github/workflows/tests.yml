@@ -12,7 +12,10 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      DRAW_REQUIRE_FULL_TESTS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,4 +26,28 @@ jobs:
       - run: pip install -r requirements.txt
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc
+      - if: runner.os == 'macOS'
+        run: |
+          if ! command -v soffice && [ ! -x /Applications/LibreOffice.app/Contents/MacOS/soffice ]; then
+            brew install --cask libreoffice
+          fi
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $office = Join-Path $env:ProgramFiles 'LibreOffice/program'
+          if (!(Test-Path "$office/soffice.exe")) {
+            choco install libreoffice-fresh --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "LibreOffice install failed" }
+          }
+          if (!(Test-Path "$office/soffice.exe")) { throw "LibreOffice executable missing" }
+      - name: Verify selected Python and LibreOffice
+        env:
+          EXPECTED_PYTHON: ${{ matrix.python }}
+        run: >-
+          python -c "import os, sys, subprocess;
+          sys.path.insert(0, 'skills/construction-draw/scripts');
+          import documents;
+          print(sys.executable, sys.version);
+          assert '%d.%d' % sys.version_info[:2] == os.environ['EXPECTED_PYTHON'];
+          subprocess.run([documents.office_app(), '--version'], check=True, timeout=60)"
       - run: python tests/run_all.py

@@ -40,7 +40,7 @@ class Packages(Case):
         for want in ("185,000.00", "177,650.00", "173,000.00", "547,000.00", "Inspection report", "APP-2"): self.assertIn(want, t)
         self.assertNotIn("DRAFT", t); self.assertEqual(list((o / "waivers_to_sign").glob("*.pdf")), [], "all of them came back signed")
         ws = load_workbook(o / "lender_bank_form.xlsx")["Request"]; self.assertEqual([ws[f"B{r}"].value for r in (2, 3, 4, 5, 6, 8, 9)], ["Maple Example Owner LLC", "EX-1001", 2, 177650, 7350, 12000, 173000]); self.assertEqual(ws["B7"].value, "=B5+B6"); self.assertIsNone(ws["B10"].value)
-        self.assertIn("Excel: CHECKED" if shutil.which("soffice") else "Excel: NOT CHECKED", out)
+        self.assertIn("Excel: CHECKED" if documents.office_app() else "Excel: NOT CHECKED", out)
     def test_broken_shows_every_planted_fault_in_the_pdf(self):
         p = self.copy("broken-draw"); code, out = self.draw("build", p, 2); self.assertEqual(code, 1)
         for r in ("invoice-drawn-before", "pay-app-ties", "stated-total", "waiver-amount", "waiver-missing", "document-missing", "file-not-found", "sov-ties-to-contract", "previous-work", "tennessee-escrow-short", "change-order-no-approver", "invoice-old", "file-not-used"): self.assertIn(r, out)
@@ -294,7 +294,7 @@ class Forms(Case):
         f = self.book({"A1": "Amount", "A2": "Borrower signature"}); run = lambda: subprocess.run([sys.executable, str(SCRIPTS / "template.py"), "inspect", str(f), str(self.t / "m.json")], capture_output=True, text=True)
         self.assertIn("B1", run().stdout); self.assertIn("exists", run().stderr); m = json.loads((self.t / "m.json").read_text()); self.assertEqual(m["form_sha256"], template.fingerprint(f))
     def test_the_totals_can_be_read_without_excel(self):
-        if not shutil.which("soffice"): self.skipTest("LibreOffice is not installed")
+        if not documents.office_app(): self.skipTest("LibreOffice is not installed")
         p = self.copy("construction-loan"); self.draw("build", p, 2); o = p / "draws/02/out"
         self.assertEqual(load_workbook(o / "lender_bank_form.xlsx", data_only=True)["Request"]["B7"].value, 185000)
         self.assertFalse([c.coordinate for ws in load_workbook(o / "draw_02.xlsx", data_only=True) for r in ws for c in r if c.value is None and load_workbook(o / "draw_02.xlsx")[ws.title][c.coordinate].value is not None][:3])
@@ -367,7 +367,7 @@ class Forms(Case):
         for bad in ({"SIGNATURE0": "Someone"}, {"No such field": "x"}):
             with self.assertRaises(DrawError): template.fill(FIX / "hud_9250_blank.pdf", {"fields": bad}, self.t / "o.pdf")
     def test_recalc_catches_a_wrong_total(self):
-        if not shutil.which("soffice"): self.skipTest("LibreOffice is not installed")
+        if not documents.office_app(): self.skipTest("LibreOffice is not installed")
         p = self.copy("reserve-hud"); self.draw("build", p, 1); x = p / "draws/01/out/draw_01.xlsx"
         self.assertIn("CHECKED", documents.recalc_check(x, {("Reserve account", "C6"): 14820500}))
         try: r = documents.recalc_check(x, {("Reserve account", "C6"): 14820501})

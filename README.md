@@ -79,6 +79,16 @@ The first time, the AI sets up the tool and checks every form. Then it reads you
 
 **4. Read `READ_FIRST.txt`.** It gives the total, what is missing, who must sign, and which waivers to get. Then look at every page of the PDF.
 
+## From raw documents to one lender package
+
+Start with the loan instructions, blank lender forms, approved budget or replacement schedule, prior draws, invoices and payment records. For reserves, include the servicer statement, deposits, interest, installation dates and locations. Add any required photos, inspections, approvals and releases.
+
+Ask your AI to **show missing documents by invoice before building**. Review proposed field matches once per lender form. A changed template requires a new check. Compare the owner contribution and bank advance separately, or check the new reserve balance against the statement.
+
+After reviewing the build, ask for **the lender delivery**. The delivery command appends a print copy of each lender Excel schedule to the PDF and keeps the native spreadsheets in a separate folder and ZIP. Internal review notes stay out of that folder. An optional owner-only Google Drive link requires separate approval. The lender gets no automatic access.
+
+[Detailed delivery, form mapping and private links](skills/construction-draw/references/delivery.md)
+
 ## How the tool checks for form changes
 
 At setup, the tool compares its forms with the official pages: 12 state lien waiver laws, 6 HUD forms, 1 Freddie Mac form and 3 rule pages. If its wording is no longer there, it blocks any package that uses that form. After 30 days it blocks the package until the check is run again, and it gives the command. It checks only that its own wording is still there, so it can miss a sentence added next to it.
@@ -147,9 +157,9 @@ A rebuild moves the last output to `out_previous` and keeps earlier versions und
 
 ## Your files
 
-The scripts run on your computer. They use the network only to install their parts and to download the public form pages. They send nothing about your project. Your AI provider sees what you give the AI. Do not put real projects in a public repo.
+The normal build runs locally. Setup downloads dependencies and public form pages. The optional private Drive command uploads the selected delivery only when explicitly invoked. Your AI provider sees what you give the AI. Do not put real projects in a public repo.
 
-LibreOffice is optional and free. With it, the tool works out the Excel file a second time and compares the totals to the cent.
+LibreOffice is free and required for automatic printing of lender spreadsheets. It is optional for a basic build. With it, the tool works out the Excel file a second time and compares the totals to the cent.
 
 ## Tests
 
