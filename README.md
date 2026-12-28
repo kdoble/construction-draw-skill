@@ -1,12 +1,17 @@
 # Construction Draw
 
-**1.0.0 beta 1** · [Setup and troubleshooting](docs/troubleshooting.md) · [Cloud connections](docs/connections.md) · [Release checks](docs/release.md)
+**Turn a folder of construction paperwork into a draw request your lender can review.**
 
-Build a construction loan draw, contractor pay application or replacement reserve request from the paperwork you already have. The skill reconciles invoices with the budget and prior draws, calculates retainage and flags missing documents before you submit.
+Give your AI the invoices, budget, loan terms, prior draws and lender forms. Get back a completed Excel workbook, a formal request and one PDF with the supporting documents. The skill checks for duplicate charges, missing waivers and amounts that don’t add up. You review, sign and submit.
 
-[**Open the 16-page sample draw**](docs/samples/maple-draw.pdf) · [Excel workbook](docs/samples/maple-draw.xlsx) · [Quick start](#your-first-five-minutes)
+[**View a completed draw**](docs/samples/maple-delivery.pdf) · [**Try the five-minute demo**](#your-first-five-minutes) · [**Install the skill**](#install-the-skill)
 
-**Follow the money after submission.** Ask your AI to record the approval and each cleared payment. The [private funding report](skills/construction-draw/references/funding.md) shows how much landed in your account, who was paid directly, how long it took and what remains unresolved. It also checks the next draw against recorded proceeds.
+[![Automated tests](https://github.com/kdoble/construction-draw-skill/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/kdoble/construction-draw-skill/actions/workflows/tests.yml)
+[![Windows, macOS and Linux](docs/images/platforms.svg)](docs/troubleshooting.md)
+[![MIT license](docs/images/license.svg)](LICENSE)
+[![1.0.0 beta 1](docs/images/beta.svg)](CHANGELOG.md)
+
+Built for owners, developers, asset managers, property accountants and contractors. Prepare construction draws, pay applications, replacement reserve requests and internal rehab reimbursements. Track approvals and payments after submission.
 
 ![Maple Example Apartments draw 2. The owner contributes $12,000 and requests $173,000 from the bank to cover $185,000 of costs.](docs/images/draw-guide.png)
 
@@ -24,33 +29,55 @@ The owner adds a $6,500 design invoice and an $850 title update. That brings Feb
 | Open a sample | What to check |
 |---|---|
 | [Draw summary](docs/samples/draw-guide.pdf) | See how three bills split between the owner and the bank. |
-| [Complete draw package](docs/samples/maple-draw.pdf) | Pages 1 to 4 show the request, budget, costs and checklist. Pages 5 to 7 show the pay application. Pages 8 to 16 contain supporting papers. |
+| [Lender delivery PDF](docs/samples/maple-delivery.pdf) · [Download ZIP](docs/samples/maple-delivery.zip) | The 17th page is the printed bank schedule. The ZIP contains this PDF and both editable Excel files. |
+| [16-page draw before the bank printout](docs/samples/maple-draw.pdf) | Pages 1 to 4 show the request, budget, costs and checklist. Pages 5 to 7 show the pay application. Pages 8 to 16 contain supporting papers. |
 | [Design invoice D-102](docs/samples/design-invoice.pdf) | Follow the $6,500 charge from the invoice to budget code 200 on page 3. |
 | [Excel workbook](docs/samples/maple-draw.xlsx) and [filled bank form](docs/samples/bank-form.xlsx) | Check the formulas and compare the funding split to the bank's own layout. |
 
 ![The borrower's request and contractor's continuation sheet from the sample draw.](docs/images/clean-package.png)
 
-**One item still needs review.** The borrower should have proof of the $12,000 equity payment ready. The skill lists that in `READ_FIRST.txt`. It never signs, notarizes, submits or pays.
+On page 17, “Total requested” includes the owner’s $12,000. “Paid by loan” is the $173,000 requested from the bank.
 
-All examples are fictional. The draw summary is a guide to the example. The skill generated the package from the [construction loan example](examples/construction-loan) with redesigned sample invoices and reports. The sample signatures have no legal effect.
+**One owner check remains.** Keep proof of the $12,000 equity payment ready. The demo puts this reminder in the owner’s `READ_FIRST.txt`, outside the lender PDF and ZIP. The skill never signs, notarizes, submits or pays.
 
-## Other ways to use it
+**One draw, two views.** The 16-page sample has redesigned supporting papers. The 17-page delivery comes from the [runnable example](examples/construction-loan) and adds the printed bank form. Both use the same figures. All names, properties, records and signatures in these examples are fictional.
 
-**Find supporting documents for internal reimbursements.** Search project folders in Google Drive and Dropbox, Gmail attachments, or local PDF and email exports. The [document discovery guide](skills/construction-draw/references/discovery.md) shows how to scope a search and review missing evidence. Downloads stay in your private project directory. Local Tesseract OCR flags possible invoice and check matches. A person can [review the scans](skills/construction-draw/references/discovery.md#confirm-scans) and rebuild the package with a separate decision record.
+## Choose a workflow
 
-**Internal rehab reimbursements.** Import the purchase log and payment register, match deposits and installments to each invoice, and collect supporting files into one PDF. The workbook separates cash, closing advances, unpaid commitments and budget authority. You also get an approval email draft. [See the workflow](skills/construction-draw/references/internal-rehab.md) and [fictional records](examples/internal-rehab).
+| What you need | Completed example | What to check |
+|---|---|---|
+| Contractor pay application | [Four-page application](docs/samples/pay-application.pdf) · [Full PDF with waivers](docs/samples/contractor-package.pdf) | $177,650 due after retainage and prior certifications. Pages 5 and 6 show the current and previous waivers. |
+| Replacement reserve | [Request](docs/samples/reserve-request.pdf) · [14-page package](docs/samples/birch-package.pdf) · [Excel](docs/samples/birch-reserve.xlsx) | Birch requests $50,125. Check the invoices, payment proofs, waiver and reserve statement. The projected balance is $169,641.10. |
+| Internal reimbursement | [Seven-page package](docs/samples/juniper-package.pdf) · [Excel](docs/samples/juniper-reconciliation.xlsx) · [Unsent email](docs/samples/juniper-email.txt) | Juniper requests $4,000 across three payments. After the transfer, $1,500 of commitments and $150 in fees leave $2,350 projected cash. |
+| Scanned check | [Image-only check](docs/samples/check-203.pdf) · [Review walkthrough](docs/samples/scan-review.pdf) | Compare check 203 with the register and bank extract. A person decides whether to include it. |
+| Funding follow-up | [Funding tracker](docs/samples/birch-funding.xlsx) · [Source entries](skills/construction-draw/references/funding.md) | In a separate draw 1 scenario, Birch requested $8,874. Of $1,000 outstanding, $500 awaits approval and $500 is approved but unpaid. |
+| Quality control | [Blocked draft](docs/samples/maple-blocked.pdf) · [Corrected draw](docs/samples/maple-delivery.pdf) | Follow the duplicate invoice, waiver and title exceptions [below](#what-stops-a-submission). |
+
+### Replacement reserves
+
+The Birch example covers $41,300 of roofing, $7,950 of HVAC work and an $875 water heater. The water heater needs lender review because it falls outside the approved schedule. One image covers three condensers. Confirm each unit and equipment ID. Pages 5, 8 and 11 use labeled AI-generated illustrations in place of the [test placeholders](examples/reserve-fannie-mae). Use actual job photos for a real request.
+
+For a HUD reserve request, the skill fills the HUD-9250 and leaves certification to the borrower.
+
+<img src="docs/images/hud-9250.png" width="620" alt="HUD-9250 showing sample project details.">
+
+### Internal rehab and scanned evidence
+
+Start with a purchase log, separate payment register, budget, cash balance and outstanding commitments. [Juniper’s records](examples/internal-rehab) show how two payments against one invoice are reconciled. Run the [reimbursement workflow](skills/construction-draw/references/internal-rehab.md) with its text originals.
 
 ```sh
 python3 skills/construction-draw/scripts/draw.py rehab examples/internal-rehab 2
 ```
 
-**Contractors** can [prepare a pay application](docs/samples/pay-application.pdf) without a loan file. The continuation sheet breaks down prior work, current work, stored materials and retainage by trade.
+For internal reimbursements, [document discovery](skills/construction-draw/references/discovery.md) can search scoped Google Drive and Dropbox folders, Gmail attachments, synced folders and exported email. [Cloud connections](docs/connections.md) require separate authorization. Keep private projects and downloads outside Git.
 
-**Owners and asset managers** can [request $50,125 from a replacement reserve](docs/samples/reserve-request.pdf). In this example, roofing and HVAC account for $49,250. An $875 water heater falls outside the approved schedule and needs review. The projected balance after funding is $169,641.10.
+The walkthrough below substitutes a scan for Juniper’s text check. Local OCR found the number, payee and amount. The check stayed out of the PDF pending [human review](skills/construction-draw/references/discovery.md#confirm-scans). The walkthrough records no approval.
 
-For a HUD reserve request, the skill fills the HUD-9250 and leaves certification to the borrower.
+![Fictional check 203 for $500 and the three steps to review the scan](docs/images/scan-review.png)
 
-<img src="docs/images/hud-9250.png" width="620" alt="HUD-9250 showing sample project details.">
+### Track funding after submission
+
+Record the approval and each cleared payment. The [private funding report](skills/construction-draw/references/funding.md) separates cash received from payments made directly to vendors and checks the next draw against recorded proceeds. Keep the tracker out of the lender delivery.
 
 ## What stops a submission
 
@@ -61,6 +88,15 @@ The owner's forecast also shows what happens if pending work goes ahead. In the 
 `examples/broken-draw` is a made-up $191,500 draw with mistakes planted in it. One invoice was already in the last draw. The stated total is $7,350 short. A waiver has the wrong amount, another one is missing, and a dog park got into the contract with no approval on record.
 
 The checklist flags 14 STOP items and 8 REVIEW items.
+
+| Compare the two Maple files | [Blocked draft](docs/samples/maple-blocked.pdf) | [Corrected example](docs/samples/maple-delivery.pdf) |
+|---|---|---|
+| Invoice detail | D-101 repeats $6,500 already drawn. | Only D-102 remains for the current design work. |
+| Total costs | Page 4 flags the stated $184,150 against $191,500 of costs on page 1. | The three current charges add to $185,000. |
+| Documents | The previous contractor waiver and title evidence are missing. | Prior and current waivers, title invoice and title update are attached. |
+| Result | 14 blocking items and 8 review items | No blocking items. The separate owner checklist flags proof of equity. |
+
+These are separate fictional inputs. The skill flags problems and leaves financial changes to the reviewer.
 
 ![The checklist page of the broken sample draw, stamped DRAFT, OPEN ITEMS REMAIN, DO NOT SEND. It lists 14 STOP items and 8 REVIEW items.](docs/images/draft-checklist.png)
 
@@ -82,9 +118,11 @@ Choose 1 for setup. This installs Python dependencies in a private environment a
 python3 start.py --demo
 ```
 
-The demo copies fictional invoices, payment evidence, loan records and a lender spreadsheet into a fresh temporary folder. It prints the location. Expect $185,000 in costs, $12,000 in owner equity and a $173,000 lender request. Check the equity proof reminder. The delivery ZIP includes the spreadsheets and the PDF with the printed bank schedule. Nothing is sent. First-time downloads can take longer than five minutes.
+The demo copies fictional invoices, waivers, inspection and title records, loan terms and a lender spreadsheet into a fresh temporary folder. It includes no separate payment receipts. It prints the location. Expect $185,000 in costs, $12,000 in owner equity and a $173,000 lender request. Check the equity proof reminder. The delivery ZIP includes the spreadsheets and the PDF with the printed bank schedule. Nothing is sent. First-time downloads can take longer than five minutes.
 
-### Work with an AI assistant
+## Install the skill
+
+See [setup and troubleshooting](docs/troubleshooting.md) for Python, LibreOffice and Tesseract checks.
 
 **1. Install.** In Claude Code, type these two lines:
 
@@ -155,7 +193,8 @@ python3 skills/construction-draw/scripts/draw.py build examples/construction-loa
 | `construction-loan` | Two draws, a pay application, a change order, waivers and a bank's own Excel form |
 | `contractor-pay-app` | A contractor's application only |
 | `reserve-fannie-mae` | Two reserve requests, one item off the list |
-| `repair-escrow-freddie-mac` | Repairs, Georgia waiver. Stays DRAFT until you confirm the Georgia page |
+| `repair-escrow-freddie-mac` | Repairs and Georgia waiver. Stays in draft if the required Georgia form check is unresolved. |
+| `internal-rehab` | Purchase orders, split payments, bank reconciliation, reserve cash and an unsent approval request |
 | `reserve-hud` | HUD-9250, one finished item and one advance with three bids |
 | `broken-draw` | Planted mistakes |
 | `start-from-scratch` | Only a rehab schedule, invoices and loan terms, with the correct answer in EXPECTED.md |
@@ -203,9 +242,13 @@ This needs Python 3.10 or later. The `.venv` folder keeps the parts away from yo
 
 Each rule has a bad case that must trigger it. One test reads the code and fails if a rule has none. In December 2026 a second AI audited the code, and the code faults that held up are now tests, most of them in `tests/test_audit.py`.
 
-## Who made this
+## Why I built this
 
-Ken Doble, who buys and runs apartments.
+I’m Ken Doble. Over 30 years in multifamily real estate, I’ve worked with more than 30,000 apartment units. I’ve seen how much time owners, contractors and accounting teams spend chasing invoices, checking last month’s draw and entering the same numbers into a lender’s spreadsheet.
+
+I built this to put those records together and show exactly what still needs someone’s judgment. I’m sharing it so other people in the business can use it, improve it and spend less time preparing paperwork.
+
+[Contribute](CONTRIBUTING.md) · [Report a security concern](SECURITY.md) · [Release checks](docs/release.md)
 
 ## License
 

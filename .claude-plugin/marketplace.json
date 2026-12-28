@@ -1,6 +1,6 @@
 {
   "name": "construction-draw-skill",
   "owner": {"name": "Ken Doble"},
-  "metadata": {"description": "Construction draws and reserve requests, built and checked by your AI."},
-  "plugins": [{"name": "construction-draw", "source": "./", "description": "Builds construction draw and replacement reserve requests, with pay application, lien waivers and lender forms."}]
+  "metadata": {"description": "AI-assisted construction draws, reserve requests, rehab reimbursements and funding tracking."},
+  "plugins": [{"name": "construction-draw", "source": "./", "description": "Prepare construction draws, pay applications, replacement reserve requests and rehab reimbursements. Find supporting PDFs, review scans with local OCR, build Excel and PDF packages and track funding."}]
 }

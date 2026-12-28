@@ -1,7 +1,7 @@
 {
   "name": "construction-draw",
   "version": "1.0.0-beta.1",
-  "description": "Builds construction draw and replacement reserve requests, with pay application, lien waivers and lender forms.",
+  "description": "Prepare construction draws, pay applications, replacement reserve requests and rehab reimbursements. Find supporting PDFs, review scans with local OCR, build Excel and PDF packages and track funding.",
   "author": {"name": "Ken Doble"},
   "license": "MIT",
   "repository": "https://github.com/kdoble/construction-draw-skill"
