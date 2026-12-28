@@ -237,6 +237,22 @@ def resolve(mapping: dict, values: dict | None) -> tuple[dict, list[str]]:
     return {**{k: v for k, v in mapping.items() if k not in out}, **out, "row_amounts": amounts}, typed
 
 
+def check_reserve_balances(form, mapping, values):
+    """Only check unambiguous named balances. Arbitrary field names still need human review."""
+    expected = {"closing": "closing", "closingbalance": "closing",
+                "reserveafterfunding": "closing", "balanceafterfunding": "closing",
+                "openingbalance": "opening", "availablebalance": "available"}
+    fields = open_pdf(form)
+    for name, field in fields.items():
+        key = re.sub("[^a-z]", "", name.lower())
+        if key not in expected or field.get("/FT") != "/Tx" or field.get("/Ff", 0) & 1:
+            continue
+        source = expected[key]
+        value = mapping.get("fields", {}).get(name)
+        if value != values[source]:
+            raise DrawError(f"Reserve field {name} must match {{{source}}}. Check the field map and the balance.")
+
+
 def summed(wb) -> dict:
     """For each sheet, the columns that a SUM adds, as (column, first row, last row, row of the total, single cells that the total also names)."""
     out = {ws.title: [] for ws in wb}

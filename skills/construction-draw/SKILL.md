@@ -41,6 +41,13 @@ Then ask the lender one question: **"Is this the form and edition you want?"** A
 
 ## 2. Collect
 
+For a reserve or escrow request, first show the borrower a short checklist of received, missing and conditional papers. Use the lender instructions and identify the controlling clause. Request the loan terms and approved schedule, blank lender forms, latest reserve statement, deposit and interest history, prior requests, itemized invoices, payment references and evidence, completion dates and locations, photos, and any required waivers, approvals or inspection reports. For an advance, check bid requirements separately.
+
+Record every lender-required attachment in required_documents and match it in documents, including required evidence that also appears on a line. Set photos_required when each completed item needs a photo. Do not infer an exemption from a program threshold. Keep a missing item open until provided. Distinguish calendar-month limits from a fixed day interval. Check calendar limits against the actual submission dates separately.
+
+For construction, report total costs, equity and the lender advance separately. For a reserve, state the amount requested and the projected balance. Read every page of the final PDF, including lender signature lines, and compare the completed workbook and lender form with the source amounts. Identify separate Excel attachments. If a link is preferred, prepare a private folder and wait for authorization before sharing.
+
+
 Ask for one folder. Do not ask for things you can read in it.
 
 - Loan agreement or draw instructions, and the lender's own draw form

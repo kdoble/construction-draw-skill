@@ -174,7 +174,7 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
         elif day(x["completed"], f"{where} completed") > min(when, today()):
             add("STOP", "work-not-complete", f"{where} has a completion date after the request date or after today.")
         if not x.get("photo"):
-            add("REVIEW", "photo-missing", f"{where} has no photo.")
+            add("STOP" if project.get("photos_required") else "REVIEW", "photo-missing", f"{where} has no photo.")
         if not x.get("invoice"):
             add("STOP", "invoice-number-missing", f"{where} has no invoice number.")
             continue
@@ -232,7 +232,11 @@ def build_reserve(project: dict, data: dict, history: list[dict]) -> ReserveDraw
             add(level, "invoice-file-missing", f"{x['description']}: no invoice file.{tail}")
         if not (pay.get("ref") and pay.get("date")):
             joint = not over and x.get("approval")  # Guide 408.04J: every invoice must be paid, also a small one, unless the servicer issues a joint check
-            add("REVIEW" if joint else "STOP", "payment-proof-missing", f"{x['description']}: no proof of payment." + ("" if over else f" Reason given: {joint}" if joint else " A small bill needs no papers, but it must be paid (Guide 408.04J). Enter ref and date under payment. If the servicer agreed to a joint check, write that in approval."))
+            missing = " and ".join(label for k, label in (("ref", "payment reference"), ("date", "payment date")) if not pay.get(k))
+            detail = "A payment file is listed." if pay.get("file") else "No payment file is listed."
+            add("REVIEW" if joint else "STOP", "payment-proof-missing",
+                f"{x['description']}: missing {missing}. {detail}" +
+                (f" Reason given: {joint}" if joint else " Check the payment record before requesting reimbursement."))
         elif not pay.get("file"):
             add(level, "payment-file-missing", f"{x['description']}: there is a payment reference, but no copy of the check, wire or bank line.{tail}")
         if (program == "fannie" and invoices[ik] > threshold) or (program != "fannie" and acct.get("lien_waivers", True) and invoices[ik] > threshold):

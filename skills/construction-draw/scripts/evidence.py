@@ -168,7 +168,10 @@ class Evidence:
                 continue
             d = have.pop(key(need["name"]), None)
             if d and d.get("file"):
-                put("document", need["name"], d["file"])
+                # A line can supply the exact document also named on the lender checklist.
+                role = {"invoice": "invoice", "completionphoto": "photo", "proofofpayment": "payment"}.get(key(need["name"]))
+                if not any(r == role and file == d["file"] for r, _, file, _ in self.named):
+                    put("document", need["name"], d["file"])
                 self.checklist.append([need["name"], "Included", need.get("clause", "")])
             elif d and d.get("sent_by"):
                 self.checklist.append([need["name"], "Sent by others, NOT SEEN", str(d["sent_by"])])

@@ -56,3 +56,9 @@ Some HUD forms show a printed expiry date that has passed. HUD still posts them.
 ## AIA forms
 
 AIA Contract Documents owns the G702 and G703 text and does not allow copying. This skill uses its own words and layout for the same arithmetic. Do not scan, retype or fill a copied AIA form. If the lender requires it, the user buys it and enters the figures from the tool's Application for Payment.
+
+## Final review of a custom form
+
+For a replacement reserve, compare opening balance plus deposits and interest less previous requests to the servicer statement. Subtract this request to get the closing balance. The PDF check covers a few named balance fields only. Treat cryptic field names, optional fields, spreadsheet formulas and printed signature lines as manual checks. Read the rendered PDF and compare every amount, date, payee and loan number with the schedule. When an invoice is mapped by number, use its matching line amount, even on a single-invoice form.
+
+Include the lender's fillable PDF in the package and the original completed Excel schedule beside it. If the servicer needs the Excel schedule visible inside the PDF as well, export its completed print area to PDF and verify it before inclusion. Do not send or share a link without authorization.

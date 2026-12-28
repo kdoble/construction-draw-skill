@@ -406,6 +406,8 @@ class Job:
 
     def report(self):
         rows = [f"{self.project.get('name')}, {'application' if self.main is self.app else 'draw'} {self.n}: {money(self.total)}"]
+        if not self.reserve and self.main is not self.app:
+            rows.append(f"Lender advance: {money(self.main.loan_this_draw)} | Borrower equity: {money(self.main.equity_this_draw)}")
         rows += [f"{f['level']:6} {f['rule']}: {f['text']}" for f in self.ordered]
         stops = sum(f["level"] == "STOP" for f in self.findings)
         rows.append(f"{stops} STOP, {len(self.findings) - stops} REVIEW. " + ("No blocking items found. Look at every page before you sign." if self.ok else "Not ready to send."))
@@ -566,6 +568,8 @@ class Job:
                 continue
             try:
                 mapping, typed = template.resolve(load(table), self.values())
+                if self.reserve and form.suffix.lower() == ".pdf":
+                    template.check_reserve_balances(form, mapping, self.values())
                 with tempfile.TemporaryDirectory() as tmp:
                     out = Path(tmp) / form.name
                     template.fill(form, mapping, out, locked=True)
@@ -658,6 +662,8 @@ class Job:
         if self.app:
             out.append(f"- {self.project.get('contractor', {}).get('name') or 'NOT GIVEN'}, contractor: the statement in 2_pay_application.pdf")
             out.append(f"- {self.project.get('architect') or owner}, architect or owner: the review in 2_pay_application.pdf")
+        for name in self.lender_filled:
+            out.append(f"- Check {name} for lender-required signatures, dates and certifications. Confirm who signs each blank.")
         return out
 
     def form_notes(self):
